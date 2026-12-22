@@ -36,6 +36,13 @@
         }
       },
       {
+        "source": "/api/public/**",
+        "function": {
+          "functionId": "publicPages",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "/r/**",
         "function": {
           "functionId": "qrRedirect",

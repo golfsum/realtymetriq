@@ -40,9 +40,12 @@ async function writeWorkspace(u,body){
  });
 }
 const campaignRef=id=>db.doc('qrCampaigns/'+id);
+const pages=require('./pages').makePages(db,FieldValue,entitlement);
+exports.publicPages=onRequest(opt,async(req,res)=>{noCache(res);res.set('Referrer-Policy','no-referrer');try{return await pages.publicRoute(req,res);}catch(e){return sendError(res,e);}});
 exports.studioApi=onRequest(opt,async(req,res)=>{
  noCache(res);try{
   const user=await uid(req),path=req.path.replace(/^\/api\/studio/,'').replace(/\/$/,'')||'/';
+  if(path==='/pages'||path.startsWith('/pages/')||path==='/saved'){const result=await pages.ownerRoute(user,path,req,res);if(res.headersSent)return result;return res.status(404).json({error:'Not found.'});}
   if(path==='/workspace'&&req.method==='GET')return res.json(await readWorkspace(user));
   if(path==='/workspace'&&req.method==='PUT')return res.json(await writeWorkspace(user,req.body));
   if(path==='/entitlement'&&req.method==='GET')return res.json({active:await entitlement(user)});
@@ -53,20 +56,20 @@ exports.studioApi=onRequest(opt,async(req,res)=>{
    const snap=await db.collection('qrCampaigns').where('uid','==',user).limit(50).get();
    const items=await Promise.all(snap.docs.map(async doc=>{
     const d=doc.data(),daily=await doc.ref.collection('daily').where('day','>=',start).orderBy('day','asc').limit(90).get();
-    return {id:doc.id,name:d.name,product:d.product,variant:d.variant,listing:d.listing,placement:d.placement,destination:d.destination,enabled:d.enabled,daily:daily.docs.map(x=>x.data())};
+    return {id:doc.id,name:d.name,product:d.product,variant:d.variant,listing:d.listing,placement:d.placement,destination:d.destination,destinationKind:d.destinationKind||'url',targetId:d.targetId||'',enabled:d.enabled,daily:daily.docs.map(x=>x.data())};
    }));return res.json({items,days,limit:50});
   }
   if(path==='/campaigns'&&req.method==='POST'){
    await paid(user);
    const data=C.campaignInput(req.body),id=C.createId(),ref=campaignRef(id),quota=db.doc('qrOwnerLimits/'+user);
-   await db.runTransaction(async tx=>{const q=await tx.get(quota),count=q.exists?q.data().count:0;if(count>=50)throw C.error(429,'Campaign limit reached (50).');tx.create(ref,{...data,uid:user,enabled:true,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});tx.set(quota,{count:count+1});});
+   await db.runTransaction(async tx=>{const q=await tx.get(quota),count=q.exists?q.data().count:0;if(count>=50)throw C.error(429,'Campaign limit reached (50).');await pages.checkTarget(tx,user,data);tx.create(ref,{...data,uid:user,enabled:true,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});tx.set(quota,{count:count+1});});
    return res.status(201).json({id});
   }
   const m=path.match(/^\/campaigns\/([A-Za-z0-9_-]{20,80})$/);
   if(m&&req.method==='PUT'){
    await paid(user);const data=C.campaignInput(req.body),ref=campaignRef(m[1]);
    if(typeof req.body.enabled!=='boolean')throw C.error(400,'Invalid campaign state.');
-   await db.runTransaction(async tx=>{const doc=await tx.get(ref);if(!doc.exists||doc.data().uid!==user)throw C.error(404,'Campaign not found.');tx.update(ref,{...data,enabled:req.body.enabled,updatedAt:FieldValue.serverTimestamp()});});
+   await db.runTransaction(async tx=>{const doc=await tx.get(ref);if(!doc.exists||doc.data().uid!==user)throw C.error(404,'Campaign not found.');await pages.checkTarget(tx,user,data);tx.update(ref,{...data,enabled:req.body.enabled,updatedAt:FieldValue.serverTimestamp()});});
    return res.json({ok:true});
   }
   return res.status(404).json({error:'Not found.'});
@@ -78,7 +81,7 @@ exports.qrRedirect=onRequest({...opt,timeoutSeconds:15},async(req,res)=>{
  const id=req.path.match(/^\/r\/([A-Za-z0-9_-]{20,80})\/?$/)?.[1];if(!id)return res.status(404).send('QR code not found');
  try{
   const ref=campaignRef(id),snap=await ref.get();if(!snap.exists||snap.data().enabled!==true)return res.status(404).send('This QR code is unavailable.');
-  const campaign=snap.data(),url=C.safeDestination(campaign.destination);
+  const campaign=snap.data(),kind=campaign.destinationKind||'url',url=kind==='property'||kind==='agent'?('/'+kind+'.html?id='+encodeURIComponent(campaign.targetId)+'&c='+encodeURIComponent(id)):C.safeDestination(campaign.destination);
   // A cancelled plan does not break printed signs. It pauses measurement.
   if(req.method==='GET'&&!C.bot(req.get('User-Agent')||'')){
    try{if(await entitlement(campaign.uid)){

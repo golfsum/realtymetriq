@@ -1,0 +1,56 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import C from '../functions/core.js';
+import P from '../functions/pages-core.js';
+import B from '../dist/buyer-model.js';
+import {makePages} from '../functions/pages.js';
+const agentId='agent_'+ 'a'.repeat(20),p1='property_'+ 'b'.repeat(20),p2='property_'+ 'c'.repeat(20),other='agent_'+ 'd'.repeat(20);
+const agent={name:'Morgan Reed',brokerage:'Desert Ridge Realty',phone:'520-555-0142',email:'morgan@example.com',website:'https://example.com',published:true,photo:'',bio:''};
+const property={address:'1248 Desert Willow Dr',city:'Tucson, AZ',price:'$485,000',status:'For sale',published:true,links:[{label:'Zillow',url:'https://www.zillow.com/homedetails/example/'},{label:'Brokerage',url:'https://example.com/listing'}]};
+test('agent and property input strips private data, rejects unsafe links, validates publishing',()=>{
+ assert.equal(P.profileInput({...agent,uid:'private',password:'private'}).uid,undefined);
+ assert.equal(P.publicAgent(agentId,{...agent,uid:'private'}).uid,undefined);
+ assert.equal(P.listingInput({...property,uid:'private'}).links.length,2);
+ assert.throws(()=>P.listingInput({...property,links:[{label:'Bad',url:'javascript:alert(1)'}]}));
+ assert.throws(()=>P.profileInput({...agent,photo:'data:image/svg+xml;base64,AAAA'}));
+ assert.throws(()=>P.profileInput({...agent,email:'bad@example.com\nX:foo'}));
+ assert.throws(()=>P.profileInput({...agent,published:'true'}));
+ assert.equal(P.publicListing(p1,{...property,agentId,uid:'secret'}).uid,undefined);
+});
+test('campaign routing and engagement cannot use unmatched destination',()=>{
+ const target=P.campaignTarget({destinationKind:'property',targetId:p1});
+ assert.equal(target.destination,'');
+ assert.equal(C.campaignInput({name:'Sign',product:'Yard sign',destinationKind:'property',targetId:p1}).targetId,p1);
+ assert.equal(P.campaignTarget({destination:'https://example.com'}).destinationKind,'url');
+ assert.throws(()=>P.campaignTarget({destinationKind:'property',targetId:'bad'}));
+ assert.equal(P.matchesCampaign({...target,enabled:true},'property',p1),true);
+ assert.equal(P.matchesCampaign({...target,enabled:true},'property',p2),false);
+ assert.equal(P.matchesCampaign({...target,enabled:false},'property',p1),false);
+});
+test('saved entries and stable vCard identity support multiple homes from the same agent',()=>{
+ let s=B.toggle({},'properties',p1);s=B.toggle(s,'properties',p2);s=B.toggle(s,'agents',agentId);s=B.toggle(s,'agents',other);
+ assert.deepEqual(s,{properties:[p1,p2],agents:[agentId,other]});
+ assert.deepEqual(P.savedInput({...s,agents:[agentId,agentId,other]}).agents,[agentId,other]);
+ assert.deepEqual(B.toggle(s,'properties',p1).agents,s.agents);
+ assert.throws(()=>P.savedInput({properties:['bad'],agents:[]}));
+ const card=B.vcard({...agent,id:agentId},'https://realtymetriq.com/agent.html?id='+agentId,{address:'Home; Unit, 4\nLine',url:'https://realtymetriq.com/property.html?id='+p1});
+ assert.match(card,/BEGIN:VCARD\r\nVERSION:3.0/);assert.ok(card.includes('UID:urn:realtymetriq:agent:'+agentId));
+ assert.ok(card.replace(/\r\n /g,'').includes('Home\\; Unit\\, 4\\nLine'));
+ assert.ok(card.includes('TEL;TYPE=WORK,VOICE:520-555-0142'));
+ const card2=B.vcard({...agent,id:agentId},'https://realtymetriq.com/agent.html?id='+agentId,{address:'Other home',url:'https://realtymetriq.com/property.html?id='+p2});
+ assert.equal(card.match(/UID:[^\r\n]+/)[0],card2.match(/UID:[^\r\n]+/)[0]);
+});
+test('public record rejects unpublished listing and owner checks reject another agents page',async()=>{
+ const values=new Map([[ 'publicAgents/'+agentId,{...P.profileInput(agent),uid:'owner'} ],['publicProperties/'+p1,{...P.listingInput(property),agentId,uid:'owner'}],['publicProperties/'+p2,{...P.listingInput({...property,published:false}),agentId,uid:'owner'}]]);
+ const snap=(key)=>({id:key.split('/').pop(),exists:values.has(key),data:()=>values.get(key)});
+ const db={doc:key=>({key,get:async()=>snap(key)}),collection:prefix=>({where:()=>({limit:()=>({get:async()=>({docs:[...values.keys()].filter(k=>k.startsWith(prefix+'/')).map(snap)})})})})};
+ const pages=makePages(db,{},async()=>true),tx={get:async ref=>snap(ref.key)};
+ await pages.checkTarget(tx,'owner',{destinationKind:'property',targetId:p1});
+ await assert.rejects(()=>pages.checkTarget(tx,'attacker',{destinationKind:'property',targetId:p1}),/published pages/);
+ await assert.rejects(()=>pages.checkTarget(tx,'owner',{destinationKind:'property',targetId:p2}),/published pages/);
+ const response={json:v=>v};
+ await assert.rejects(()=>pages.publicRoute({path:'/api/public/property/'+p2,method:'GET'},response),/not available/);
+ const r=await pages.publicRoute({path:'/api/public/property/'+p1,method:'GET'},response);assert.equal(r.agent.id,agentId);assert.equal(r.property.uid,undefined);
+ values.set('publicAgents/'+agentId,{...agent,published:false,uid:'owner'});
+ await assert.rejects(()=>pages.publicRoute({path:'/api/public/property/'+p1,method:'GET'},response),/not available/);
+});

@@ -1,0 +1,9 @@
+(function(root,factory){const api=factory();if(typeof module!=='undefined')module.exports=api;else root.BuyerModel=api;})(typeof window==='undefined'?globalThis:window,function(){
+ const valid=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{20,80}$/.test(id);
+ function normalize(v){return {properties:[...new Set(Array.isArray(v?.properties)?v.properties.filter(valid):[])].slice(0,200),agents:[...new Set(Array.isArray(v?.agents)?v.agents.filter(valid):[])].slice(0,200)};}
+ function toggle(v,kind,id){if(!valid(id)||!['properties','agents'].includes(kind))throw Error('Invalid saved entry.');const next=normalize(v);if(next[kind].includes(id))next[kind]=next[kind].filter(x=>x!==id);else{if(next[kind].length>=200)throw Error('Saved collection is full.');next[kind].push(id);}return next;}
+ const escape=v=>String(v??'').replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
+ function fold(s){let result='',line='',size=0;const enc=new TextEncoder();for(const ch of s){const n=enc.encode(ch).length;if(size+n>75){result+=line+'\r\n';line=' ';size=1;}line+=ch;size+=n;}return result+line;}
+ function vcard(a,agentUrl,p){if(!valid(a.id))throw Error('Invalid agent.');const lines=['BEGIN:VCARD','VERSION:3.0','UID:urn:realtymetriq:agent:'+a.id,'FN:'+escape(a.name),'N:'+escape(a.name)+';;;;'];if(a.brokerage)lines.push('ORG:'+escape(a.brokerage));if(a.phone)lines.push('TEL;TYPE=WORK,VOICE:'+escape(a.phone));if(a.email)lines.push('EMAIL;TYPE=WORK:'+escape(a.email));lines.push('URL:'+escape(agentUrl));if(a.website)lines.push('NOTE:'+escape('Website: '+a.website+(p?'\nProperty: '+p.address+'\n'+p.url:'')));else if(p)lines.push('NOTE:'+escape('Property: '+p.address+'\n'+p.url));lines.push('END:VCARD');return lines.map(fold).join('\r\n')+'\r\n';}
+ return {normalize,toggle,vcard,valid};
+});

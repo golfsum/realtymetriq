@@ -5,14 +5,14 @@ const views={
  users:{title:'Users',icon:'◎',desc:'Observed authenticated accounts, verification and last activity.'},
  orders:{title:'Orders',icon:'▤',desc:'Confirmed print orders, revenue, production costs and delivery status.'},
  suppliers:{title:'Suppliers & pricing',icon:'◇',desc:'Compare landed costs, plan profitable prices and manage supplier onboarding.'},
- qr:{title:'QR tracking',icon:'▧',desc:'Scan volume, unique estimates and performance by campaign and print product.'},
+ qr:{title:'QR tracking',icon:'▧',desc:'Scan volume and buyer actions by campaign and print product.'},
  errors:{title:'Errors',icon:'!',desc:'Latest browser diagnostics and trusted server-side error reports.'},
  api:{title:'API usage',icon:'⌁',desc:'Browser API samples and trusted server/provider usage reports.'}
 };
 const sources={
  users:{collection:'userActivity',time:'lastSeen',fields:[['Account ID','id'],['Email verified','verified'],['First seen','firstSeen'],['Last seen','lastSeen']]},
  orders:{collection:'adminOrders',time:'at',fields:[['Order ID','id'],['Product','product'],['Quantity','quantity'],['Status','status'],['Revenue (USD)','revenueUsd'],['Cost (USD)','costUsd'],['Created','at']]},
- qr:{collection:'adminQrDaily',time:'at',fields:[['Campaign','campaign'],['Product / variant','product'],['Scans','scans'],['Date','at']]},
+ qr:{collection:'adminQrDaily',time:'at',fields:[['Campaign','campaign'],['Product / variant','product'],['Scans','scans'],['Page views','pageViews'],['Contact downloads','contactDownloads'],['Property saves','propertySaves'],['Listing clicks','listingClicks'],['Call clicks','callClicks'],['Text clicks','textClicks'],['Email clicks','emailClicks'],['Date','at']]},
  clientErrors:{collection:'clientErrors',time:'at',fields:[['Account ID','id'],['Category','kind'],['Last occurrence','at']]},
  errors:{collection:'adminServerErrors',time:'at',fields:[['Service','service'],['Code','code'],['Severity','severity'],['Count','count'],['Date','at']]},
  clientApi:{collection:'clientApiSamples',time:'at',fields:[['Account ID','id'],['Operation','operation'],['Success','ok'],['Latency (ms)','latencyMs'],['Observed','at']]},
@@ -147,7 +147,7 @@ function render(){
  overview:[['Observed users',available('users',u.length),'Active in selected period, not all Auth users'],['Confirmed orders',available('orders',o.length),'Trusted order reports only'],['QR scans',noRecords('qr',total(q,'scans')),'Trusted public scan reports'],['Browser error reports',available('clientErrors',ce.length),'Latest report per verified account']],
  users:[['Observed accounts',available('users',u.length),'Last-seen date in period'],['Verified observed',available('users',u.filter(r=>r.verified).length),'Verification status at last visit'],['First seen in period',available('users',u.filter(r=>!Number(el('range').value)||time(r.firstSeen)>=Date.now()-Number(el('range').value)*86400000).length),'First observed, not total signups'],['Firebase user directory','Open console','Authoritative account list in Firebase Auth']],
  orders:[['Confirmed orders',available('orders',o.length),'No demo orders included'],['Revenue',noRecords('orders',money(revenue)),'Reported USD'],['Production cost',noRecords('orders',money(cost)),'Reported vendor cost'],['Gross profit',noRecords('orders',money(revenue-cost)),'Before other expenses']],
- qr:[['Total scans',noRecords('qr',total(q,'scans')),'Trusted redirect reports'],['Unique estimates',noRecords('qr',total(q,'uniqueScans')),'Sum of daily estimates, not deduplicated'],['Campaigns observed',noRecords('qr',new Set(q.map(r=>r.campaign)).size),'Distinct campaign labels'],['QR report rows',available('qr',q.length),'Campaign / product / date']],
+ qr:[['Total scans',noRecords('qr',total(q,'scans')),'Trusted redirect reports'],['Contact downloads',noRecords('qr',total(q,'contactDownloads')),'vCard download requests'],['Campaigns observed',noRecords('qr',new Set(q.map(r=>r.campaign)).size),'Distinct campaign labels'],['Page views',noRecords('qr',total(q,'pageViews')),'Reported page load events']],
  errors:[['Browser reports',available('clientErrors',ce.length),'Latest sampled error per verified account'],['JavaScript errors',available('clientErrors',ce.filter(r=>r.kind==='javascript').length),'Client-reported'],['Promise errors',available('clientErrors',ce.filter(r=>r.kind==='promise').length),'Client-reported'],['Server error count',noRecords('errors',total(se,'count')),'Trusted server reports']],
  api:[['Browser samples',available('clientApi',ca.length),'Latest sample per verified account'],['Sample failures',available('clientApi',ca.filter(r=>r.ok===false).length),'Browser samples only'],['Server requests',noRecords('api',total(a,'requests')),'Trusted provider totals'],['API cost',noRecords('api',money(total(a,'costUsd'))),'Trusted provider usage']]
  };
