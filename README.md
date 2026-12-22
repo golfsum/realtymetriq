@@ -16,6 +16,13 @@
 - Free users can publish direct static links and QR codes. Existing paid campaign URLs are backward compatible; choose a published agent card, property page, or an external URL. Paid analytics include page-view, contact-download, property-save, listing-click, call, text and email click events for first-party pages, CSV export, and admin aggregates; a direct external URL only measures scans. These are unverified request counts, not contacts saved, unique visitors, or completed calls. Engagement requests are capped per event per campaign per day but this is not an abuse or billing limit; add production abuse protections before launch.
 - No production deployment was performed. Run emulator integration tests for publication/owner isolation, public response privacy, paid gating, redirects and collection sync, followed by mobile device tests of vCard import. Pro billing still depends on the previous Firebase and Stripe deployment gates. Lead inquiry forms, automatic MLS data import and multiple agent profiles per account are not included.
 
+### QR-first deployment
+
+- The default Firebase configuration deploys the authenticated studio API, public property API and QR redirects only. Stripe sandbox source remains in `functions/billing.js` but is not exported or routed; checkout returns an explicit unavailable response.
+- An existing verified admin allowlist member can enable a 24-hour, self-only QR test from QR Analytics. Test entitlements are separate server-written documents, never a client-set paid plan; normal customers remain gated.
+- Public/static QR and campaign print links use the permanent `realtymetriq.web.app` hostname until a custom domain is deliberately configured. Avoid printing temporary preview channel URLs.
+- The original artwork upload remains local only. Cloud snapshots are for editable templates/listings/brand, not original print files.
+
 ### Deployment gates
 1. Complete Firebase Blaze billing and authorize Firebase CLI against project realtymetriq. Install Functions dependencies using Node 22; run the Firebase Emulator Suite and test authenticated workspace isolation, redirects, QR counters/admin, shipment rules, and billing before deployment. Local static build and unit/smoke tests do not cover the live Firebase/Stripe systems.
 2. For a private staging environment configure Firebase Secret Manager STRIPE_TEST_SECRET_KEY and STRIPE_TEST_WEBHOOK_SECRET and the STRIPE_TEST_PRO_PRICE_ID parameter; create a test recurring price and portal configuration in Stripe; set the signed test webhook endpoint to the staging host /api/stripe/webhook. Billing return URLs in functions/billing.js must be changed to the actual staging hostname before testing. Test all subscription lifecycle events. Never commit secrets.

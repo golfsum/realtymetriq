@@ -1,6 +1,6 @@
 const content=document.getElementById('buyerContent'),status=document.getElementById('buyerStatus'),kind=document.body.dataset.page,params=new URLSearchParams(location.search),id=params.get('id'),campaignId=params.get('c'),M=window.BuyerModel,key='realtymetriq-buyer-saved-v1';
 const n=(tag,value,cls)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=value;if(cls)e.className=cls;return e;};
-const url=(k,i)=>location.origin+'/'+k+'.html?id='+encodeURIComponent(i);
+const url=(k,i)=>'https://realtymetriq.web.app/'+k+'.html?id='+encodeURIComponent(i);
 function read(){try{return M.normalize(JSON.parse(localStorage.getItem(key)))}catch{return M.normalize(null)}}
 function write(v){localStorage.setItem(key,JSON.stringify(M.normalize(v)));}
 function action(txt,fn,cls='btn light'){const b=n('button',txt,cls);b.type='button';b.onclick=fn;return b;}

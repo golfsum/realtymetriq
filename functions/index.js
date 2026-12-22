@@ -8,12 +8,22 @@ initializeApp();const db=getFirestore();
 const opt={region:'us-central1',maxInstances:2,timeoutSeconds:30,memory:'256MiB'};
 const cap=20000; // cap stored aggregate hits per campaign/day, not visitor requests or billing
 const noCache=res=>res.set('Cache-Control','no-store');
-async function uid(req){
+async function identity(req){
  const h=req.get('Authorization')||'';if(!h.startsWith('Bearer '))throw C.error(401,'Sign in to continue.');
  let t;try{t=await getAuth().verifyIdToken(h.slice(7),true);}catch{throw C.error(401,'Sign in again.');}
- if(!t.email_verified)throw C.error(403,'Verify your email first.');return t.uid;
+ if(!t.email_verified)throw C.error(403,'Verify your email first.');return t;
 }
-async function entitlement(u){const s=await db.doc('accountEntitlements/'+u).get();return C.hasEntitlement(s.data());}
+async function access(u){
+ const paid=await db.doc('accountEntitlements/'+u).get();
+ if(C.hasEntitlement(paid.data()))return {active:true,source:'subscription',expiresAt:paid.data().expiresAt};
+ const trial=await db.doc('accountQrTests/'+u).get();const data=trial.data();
+ return C.hasEntitlement(data)&&data.source==='admin-test'?{active:true,source:'admin-test',expiresAt:data.expiresAt}:{active:false,source:'free'};
+}
+async function entitlement(u){return (await access(u)).active;}
+async function canTest(t){
+ if(typeof t.email!=='string'||!t.email_verified||t.email.includes('/'))return false;
+ return (await db.doc('adminAllowlist/'+t.email).get()).data()?.enabled===true;
+}
 async function paid(u){if(!await entitlement(u))throw C.error(403,'An active QR analytics subscription is required.');}
 function sendError(res,e){if(e.status)return res.status(e.status).json({error:e.message});console.error('studio-operation-failed');return res.status(500).json({error:'Service temporarily unavailable.'});}
 const workspaceRef=u=>db.doc('accountWorkspaces/'+u);
@@ -44,11 +54,18 @@ const pages=require('./pages').makePages(db,FieldValue,entitlement);
 exports.publicPages=onRequest(opt,async(req,res)=>{noCache(res);res.set('Referrer-Policy','no-referrer');try{return await pages.publicRoute(req,res);}catch(e){return sendError(res,e);}});
 exports.studioApi=onRequest(opt,async(req,res)=>{
  noCache(res);try{
-  const user=await uid(req),path=req.path.replace(/^\/api\/studio/,'').replace(/\/$/,'')||'/';
+  const token=await identity(req),user=token.uid,path=req.path.replace(/^\/api\/studio/,'').replace(/\/$/,'')||'/';
   if(path==='/pages'||path.startsWith('/pages/')||path==='/saved'){const result=await pages.ownerRoute(user,path,req,res);if(res.headersSent)return result;return res.status(404).json({error:'Not found.'});}
   if(path==='/workspace'&&req.method==='GET')return res.json(await readWorkspace(user));
   if(path==='/workspace'&&req.method==='PUT')return res.json(await writeWorkspace(user,req.body));
-  if(path==='/entitlement'&&req.method==='GET')return res.json({active:await entitlement(user)});
+  if(path==='/entitlement'&&req.method==='GET')return res.json({...await access(user),canTest:await canTest(token)});
+  if(path==='/admin-test'&&req.method==='POST'){
+   if(!await canTest(token))throw C.error(403,'Administrator test access is not available for this account.');
+   const expiresAt=Date.now()+24*60*60*1000;
+   await db.doc('accountQrTests/'+user).set({active:true,plan:'pro',source:'admin-test',expiresAt,updatedAt:FieldValue.serverTimestamp()});
+   return res.json({active:true,source:'admin-test',expiresAt});
+  }
+  if(path.startsWith('/billing/'))throw C.error(503,'Subscription checkout is not configured.');
   if(path==='/campaigns'&&req.method==='GET'){
    await paid(user);
    const days=Number(req.query.days||30);if(![7,30,90].includes(days))throw C.error(400,'Invalid date range.');
@@ -97,4 +114,5 @@ exports.qrRedirect=onRequest({...opt,timeoutSeconds:15},async(req,res)=>{
  }catch{console.error('qr-redirect-failed');return res.status(503).send('QR service temporarily unavailable.');}
 });
 
-Object.assign(exports,require('./billing'));
+// Billing sandbox is deliberately excluded from the production QR deployment.
+// Restore its exports only after separate staging tests and secret configuration.
