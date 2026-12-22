@@ -22,7 +22,7 @@ test('all templates and products render; paths and brand are current', async () 
   assert.ok(vm.runInContext('templates.every(t=>products.some(p=>p.name===t.type))',c));
 });
 
-test('QR library, gated analytics, local campaign counting and studio routes', async () => {
+test('QR library, no simulated analytics or locally unlocked plan, and studio routes', async () => {
   const storage=new Map();
   const nodes=new Map();
   const el=id=>{
@@ -36,18 +36,19 @@ test('QR library, gated analytics, local campaign counting and studio routes', a
     window:{addEventListener(){},scrollTo(){}},
     location:{hash:'',origin:'https://realtymetriq.com',pathname:'/'}
   });
-  for(const f of ['qr.js','data.js','editor.js','upload.js','app.js'])vm.runInContext(await source(f),c);
+  for(const f of ['qr.js','data.js','editor.js','upload.js','workspace-cloud.js','app.js'])vm.runInContext(await source(f),c);
   const run=s=>vm.runInContext(s,c);
   c.RealtyMetriqQR=c.window.RealtyMetriqQR;
   assert.ok(run("RealtyMetriqQR.create('https://realtymetriq.com',{errorCorrectionLevel:'M'}).modules.size")>=21);
-  assert.equal(run('metrics().scans'),428);
-  assert.match(run('analyticsPage()'), /Unlock analytics/);
+  assert.equal(run('metrics().scans'),0);
+  assert.equal(run("metrics('30','all',true).scans"),428);
+  assert.match(run('analyticsPage()'), /Open QR analytics/);
   run("drafts.push({id:123,type:'Yard sign',qrmode:'tracked',campaignId:'test-id',campaignName:'Test sign',quantity:2,headline:'Test',brand:'Test',style:'Modern'})");
   assert.equal(run("metrics('30','test-id').scans"),0);
   run("tier='pro'; simulateScan(123)");
-  assert.equal(run("metrics('30','test-id').scans"),1);
-  assert.equal(run("metrics('30','test-id').unique"),1);
-  assert.match(run('analyticsPage()'), /Export CSV/);
+  assert.equal(run("metrics('30','test-id').scans"),0);
+  assert.equal(run("metrics('30','test-id').unique"),0);
+  assert.match(run('analyticsPage()'), /Open QR analytics/);
   for(const name of ['overview','listings','templates','designs','orders','analytics','brand','billing']){
     // renderApp attaches a listener to a stub brand form, and otherwise renders markup.
     run("showPage("+JSON.stringify(name)+")");

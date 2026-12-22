@@ -1,0 +1,97 @@
+'use strict';
+const {onRequest}=require('firebase-functions/v2/https');
+const {initializeApp}=require('firebase-admin/app');
+const {getAuth}=require('firebase-admin/auth');
+const {getFirestore,FieldValue}=require('firebase-admin/firestore');
+const C=require('./core');
+initializeApp();const db=getFirestore();
+const opt={region:'us-central1',maxInstances:2,timeoutSeconds:30,memory:'256MiB'};
+const cap=20000; // cap stored aggregate hits per campaign/day, not visitor requests or billing
+const noCache=res=>res.set('Cache-Control','no-store');
+async function uid(req){
+ const h=req.get('Authorization')||'';if(!h.startsWith('Bearer '))throw C.error(401,'Sign in to continue.');
+ let t;try{t=await getAuth().verifyIdToken(h.slice(7),true);}catch{throw C.error(401,'Sign in again.');}
+ if(!t.email_verified)throw C.error(403,'Verify your email first.');return t.uid;
+}
+async function entitlement(u){const s=await db.doc('accountEntitlements/'+u).get();return C.hasEntitlement(s.data());}
+async function paid(u){if(!await entitlement(u))throw C.error(403,'An active QR analytics subscription is required.');}
+function sendError(res,e){if(e.status)return res.status(e.status).json({error:e.message});console.error('studio-operation-failed');return res.status(500).json({error:'Service temporarily unavailable.'});}
+const workspaceRef=u=>db.doc('accountWorkspaces/'+u);
+function checkedVersion(n){if(!Number.isSafeInteger(n)||n<0)throw C.error(400,'Invalid workspace version.');return n;}
+async function readWorkspace(u){
+ const ref=workspaceRef(u);
+ return db.runTransaction(async tx=>{
+  const m=await tx.get(ref);if(!m.exists)return {version:0,data:{drafts:[],listings:[],brand:{}}};
+  const {version,parts}=m.data();
+  if(!Number.isInteger(parts)||parts<1||parts>13)throw C.error(500,'Workspace needs support.');
+  const snaps=await tx.getAll(...Array.from({length:parts},(_,i)=>ref.collection('parts').doc(String(i))));
+  if(snaps.some(s=>!s.exists||s.data().version!==version||!(s.data().bytes instanceof Uint8Array)))throw C.error(500,'Workspace snapshot unavailable.');
+  return {version,data:JSON.parse(Buffer.concat(snaps.map(s=>s.data().bytes)).toString('utf8'))};
+ });
+}
+async function writeWorkspace(u,body){
+ const expected=checkedVersion(body?.version),parts=C.splitBytes(C.workspacePayload(body?.data)),ref=workspaceRef(u);
+ return db.runTransaction(async tx=>{
+  const m=await tx.get(ref),old=m.exists?m.data():{version:0,parts:0};
+  if(old.version!==expected)throw C.error(409,'Workspace changed on another device. Reload the account snapshot before saving.');
+  const version=expected+1;for(let i=0;i<parts.length;i++)tx.set(ref.collection('parts').doc(String(i)),{version,bytes:parts[i]});
+  for(let i=parts.length;i<old.parts;i++)tx.delete(ref.collection('parts').doc(String(i)));
+  tx.set(ref,{version,parts:parts.length,updatedAt:FieldValue.serverTimestamp()});return {version};
+ });
+}
+const campaignRef=id=>db.doc('qrCampaigns/'+id);
+exports.studioApi=onRequest(opt,async(req,res)=>{
+ noCache(res);try{
+  const user=await uid(req),path=req.path.replace(/^\/api\/studio/,'').replace(/\/$/,'')||'/';
+  if(path==='/workspace'&&req.method==='GET')return res.json(await readWorkspace(user));
+  if(path==='/workspace'&&req.method==='PUT')return res.json(await writeWorkspace(user,req.body));
+  if(path==='/entitlement'&&req.method==='GET')return res.json({active:await entitlement(user)});
+  if(path==='/campaigns'&&req.method==='GET'){
+   await paid(user);
+   const days=Number(req.query.days||30);if(![7,30,90].includes(days))throw C.error(400,'Invalid date range.');
+   const start=C.day(new Date(Date.now()-(days-1)*86400000));
+   const snap=await db.collection('qrCampaigns').where('uid','==',user).limit(50).get();
+   const items=await Promise.all(snap.docs.map(async doc=>{
+    const d=doc.data(),daily=await doc.ref.collection('daily').where('day','>=',start).orderBy('day','asc').limit(90).get();
+    return {id:doc.id,name:d.name,product:d.product,variant:d.variant,listing:d.listing,placement:d.placement,destination:d.destination,enabled:d.enabled,daily:daily.docs.map(x=>x.data())};
+   }));return res.json({items,days,limit:50});
+  }
+  if(path==='/campaigns'&&req.method==='POST'){
+   await paid(user);
+   const data=C.campaignInput(req.body),id=C.createId(),ref=campaignRef(id),quota=db.doc('qrOwnerLimits/'+user);
+   await db.runTransaction(async tx=>{const q=await tx.get(quota),count=q.exists?q.data().count:0;if(count>=50)throw C.error(429,'Campaign limit reached (50).');tx.create(ref,{...data,uid:user,enabled:true,createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});tx.set(quota,{count:count+1});});
+   return res.status(201).json({id});
+  }
+  const m=path.match(/^\/campaigns\/([A-Za-z0-9_-]{20,80})$/);
+  if(m&&req.method==='PUT'){
+   await paid(user);const data=C.campaignInput(req.body),ref=campaignRef(m[1]);
+   if(typeof req.body.enabled!=='boolean')throw C.error(400,'Invalid campaign state.');
+   await db.runTransaction(async tx=>{const doc=await tx.get(ref);if(!doc.exists||doc.data().uid!==user)throw C.error(404,'Campaign not found.');tx.update(ref,{...data,enabled:req.body.enabled,updatedAt:FieldValue.serverTimestamp()});});
+   return res.json({ok:true});
+  }
+  return res.status(404).json({error:'Not found.'});
+ }catch(e){return sendError(res,e);}
+});
+exports.qrRedirect=onRequest({...opt,timeoutSeconds:15},async(req,res)=>{
+ noCache(res);res.set('Referrer-Policy','no-referrer');
+ if(req.method!=='GET'&&req.method!=='HEAD')return res.status(405).send('Method not allowed');
+ const id=req.path.match(/^\/r\/([A-Za-z0-9_-]{20,80})\/?$/)?.[1];if(!id)return res.status(404).send('QR code not found');
+ try{
+  const ref=campaignRef(id),snap=await ref.get();if(!snap.exists||snap.data().enabled!==true)return res.status(404).send('This QR code is unavailable.');
+  const campaign=snap.data(),url=C.safeDestination(campaign.destination);
+  // A cancelled plan does not break printed signs. It pauses measurement.
+  if(req.method==='GET'&&!C.bot(req.get('User-Agent')||'')){
+   try{if(await entitlement(campaign.uid)){
+   const day=C.day(),device=C.device(req.get('User-Agent')||''),daily=ref.collection('daily').doc(day);
+   await db.runTransaction(async tx=>{
+    const current=await tx.get(daily),data=current.data()||{};
+    if((data.scans||0)>=cap)return;
+    tx.set(daily,{day,scans:FieldValue.increment(1),[device]:FieldValue.increment(1)},{merge:true});
+    tx.set(db.doc('adminQrDaily/'+id+'_'+day),{at:new Date(day+'T00:00:00Z'),campaign:campaign.name,product:campaign.product+' / '+campaign.variant,scans:FieldValue.increment(1)},{merge:true});
+   });}}catch{console.error('qr-count-failed');}
+  }
+  return res.redirect(302,url);
+ }catch{console.error('qr-redirect-failed');return res.status(503).send('QR service temporarily unavailable.');}
+});
+
+Object.assign(exports,require('./billing'));

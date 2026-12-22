@@ -12,7 +12,7 @@ const views={
 const sources={
  users:{collection:'userActivity',time:'lastSeen',fields:[['Account ID','id'],['Email verified','verified'],['First seen','firstSeen'],['Last seen','lastSeen']]},
  orders:{collection:'adminOrders',time:'at',fields:[['Order ID','id'],['Product','product'],['Quantity','quantity'],['Status','status'],['Revenue (USD)','revenueUsd'],['Cost (USD)','costUsd'],['Created','at']]},
- qr:{collection:'adminQrDaily',time:'at',fields:[['Campaign','campaign'],['Product / variant','product'],['Scans','scans'],['Unique estimate','uniqueScans'],['Date','at']]},
+ qr:{collection:'adminQrDaily',time:'at',fields:[['Campaign','campaign'],['Product / variant','product'],['Scans','scans'],['Date','at']]},
  clientErrors:{collection:'clientErrors',time:'at',fields:[['Account ID','id'],['Category','kind'],['Last occurrence','at']]},
  errors:{collection:'adminServerErrors',time:'at',fields:[['Service','service'],['Code','code'],['Severity','severity'],['Count','count'],['Date','at']]},
  clientApi:{collection:'clientApiSamples',time:'at',fields:[['Account ID','id'],['Operation','operation'],['Success','ok'],['Latency (ms)','latencyMs'],['Observed','at']]},

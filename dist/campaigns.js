@@ -1,0 +1,29 @@
+const el=id=>document.getElementById(id),form=el('form');let items=[],editing=null,link='',request=0,owner=null;
+const count=c=>c.daily.reduce((a,d)=>a+(d.scans||0),0);
+const filtered=()=>items.filter(c=>!el('product').value||c.product===el('product').value);
+const node=(tag,value)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=value;return e;};
+function render(){
+ const list=filtered(),total=list.reduce((s,c)=>s+count(c),0),devices=['ios','android','desktop','other'].map(k=>[k,list.reduce((s,c)=>s+c.daily.reduce((a,d)=>a+(d[k]||0),0),0)]).sort((a,b)=>b[1]-a[1]);
+ el('stats').replaceChildren(...[['Total scans',total],['Campaigns',list.length],['Enabled',list.filter(c=>c.enabled).length],['Top device',total?devices[0][0]+' · '+Math.round(devices[0][1]/total*100)+'%':'—']].map(([k,v])=>{let n=node('article');n.className='statcard';n.append(node('span',k),node('strong',v));return n;}));
+ const range=Number(el('days').value),days=Array.from({length:range},(_,i)=>new Date(Date.now()-(range-1-i)*86400000).toISOString().slice(0,10));
+ const values=days.map(day=>list.reduce((s,c)=>s+(c.daily.find(d=>d.day===day)?.scans||0),0)),max=Math.max(1,...values);
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 750 180');svg.setAttribute('role','img');svg.setAttribute('aria-label','Daily scans: '+values.join(', '));
+ const line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',values.map((v,i)=>(8+i*734/Math.max(1,values.length-1))+','+(165-v/max*150)).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','#51875d');line.setAttribute('stroke-width','3');svg.append(line);el('chart').replaceChildren(svg,node('p',days[0]+' — '+days.at(-1)+' · Peak '+Math.max(...values)+' scans'));
+ el('rows').replaceChildren(...list.sort((a,b)=>count(b)-count(a)).map(c=>{const tr=node('tr');for(const value of [c.name+' · '+c.product+(c.variant?' / '+c.variant:''),[c.listing,c.placement].filter(Boolean).join(' · ')||'—',count(c),c.enabled?'Enabled':'Disabled'])tr.append(node('td',value));const td=node('td');for(const [label,action] of [['Edit',()=>edit(c)],['Get QR',()=>qr(c)]]){const b=node('button',label);b.className='btn light small';b.onclick=action;td.append(b);}tr.append(td);return tr;}));el('empty').hidden=!!list.length;
+}
+async function load(){
+ const run=++request;el('report').hidden=true;el('download').hidden=true;el('editor').hidden=true;el('status').textContent='Connecting…';items=[];owner=null;
+ try{const {auth}=await loadAccountAuth(),user=auth.currentUser;if(!user)throw Error('Sign in using Account, then refresh.');owner=user.uid;
+ const entitlement=await studioApi('/entitlement','GET',undefined,owner);if(!entitlement.active)throw Error('An active QR analytics subscription is required. No subscription has been activated for this account.');
+ const result=await studioApi('/campaigns?days='+el('days').value,'GET',undefined,owner);if(run!==request)return;items=result.items;el('report').hidden=false;el('status').textContent='Account connected · '+items.length+' of '+result.limit+' campaigns';render();
+ }catch(e){if(run===request)el('status').textContent=e.message;}
+}
+function edit(c){editing=c?.id||null;form.reset();el('formTitle').textContent=editing?'Edit campaign':'New campaign';for(const name of ['name','product','variant','listing','placement','destination'])if(c)form.elements[name].value=c[name];form.elements.enabled.checked=c?c.enabled:true;form.elements.enabled.disabled=!editing;el('editor').hidden=false;el('formStatus').textContent='';el('editor').scrollIntoView({behavior:'smooth'});}
+form.onsubmit=async e=>{e.preventDefault();const b=form.querySelector('[type=submit]');b.disabled=true;el('formStatus').textContent='Saving…';try{const body=Object.fromEntries(new FormData(form));body.enabled=form.elements.enabled.checked;const r=await studioApi('/campaigns'+(editing?'/'+editing:''),editing?'PUT':'POST',body,owner),id=editing||r.id;await load();const c=items.find(x=>x.id===id);if(c)qr(c);}catch(e){el('formStatus').textContent=e.message;}finally{b.disabled=false;}};
+function qr(c){link=location.origin+'/r/'+c.id;const q=window.RealtyMetriqQR.create(link,{errorCorrectionLevel:'M'}),n=q.modules.size,scale=16,canvas=el('qrCanvas');canvas.width=canvas.height=(n+8)*scale;const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='black';for(let r=0;r<n;r++)for(let col=0;col<n;col++)if(q.modules.get(r,col))ctx.fillRect((col+4)*scale,(r+4)*scale,scale,scale);el('qrLink').textContent=link;el('download').hidden=false;el('download').scrollIntoView({behavior:'smooth'});}
+el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(link);el('copy').textContent='Copied';}catch{el('copy').textContent='Select and copy link above';}};
+el('png').onclick=()=>{const a=node('a');a.href=el('qrCanvas').toDataURL('image/png');a.download='RealtyMetriq-QR.png';a.click();};
+const csvCell=v=>'"'+String(v??'').replace(/^[=+\-@\t\r]/,"'$&").replaceAll('"','""')+'"';
+el('export').onclick=()=>{const rows=[['Campaign','Product','Variant','Listing','Placement','Scans'],...filtered().map(c=>[c.name,c.product,c.variant,c.listing,c.placement,count(c)])];const url=URL.createObjectURL(new Blob([rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'})),a=node('a');a.href=url;a.download='RealtyMetriq-campaigns.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+el('account').onclick=openAccount;el('refresh').onclick=load;el('days').onchange=load;el('product').onchange=render;el('new').onclick=()=>edit(null);el('cancel').onclick=()=>el('editor').hidden=true;
+loadAccountAuth().then(({auth,sdk})=>sdk.onAuthStateChanged(auth,load)).catch(load);

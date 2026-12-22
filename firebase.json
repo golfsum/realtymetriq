@@ -1,8 +1,50 @@
 {
-  "firestore": {"rules": "firestore.rules"},
+  "firestore": {
+    "rules": "firestore.rules"
+  },
   "hosting": {
     "public": "dist",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
-    "rewrites": [{"source": "/admin", "destination": "/admin.html"}]
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "/admin",
+        "destination": "/admin.html"
+      },
+      {
+        "source": "/api/studio/billing/**",
+        "function": {
+          "functionId": "billingApi",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/stripe/webhook",
+        "function": {
+          "functionId": "stripeWebhook",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/studio/**",
+        "function": {
+          "functionId": "studioApi",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/r/**",
+        "function": {
+          "functionId": "qrRedirect",
+          "region": "us-central1"
+        }
+      }
+    ]
+  },
+  "functions": {
+    "source": "functions"
   }
 }

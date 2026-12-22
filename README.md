@@ -1,5 +1,21 @@
 # RealtyMetriq — Real Estate Marketing Studio
 
+## Current implementation (supersedes older prototype notes below)
+
+- The active studio no longer seeds sample QR counts or accepts local demo subscriptions/orders. Marketing previews remain explicitly illustrative. Static QR codes and template editing work locally.
+- Firebase Functions implement verified-account workspace snapshot save/load (5 MiB, template designs/listings/brand only, optimistic version check). Guest work stays separate from account memory. Original uploaded print artwork remains local in IndexedDB, and is not included in account snapshots. Save to account is explicit; do not close before saving.
+- QR campaigns have random public redirect IDs, destination editing, product/variant/listing/placement labels, 7/30/90-day counts, device categories, PNG and CSV export. Server checks active entitlements and writes aggregate QR/admin counts. No unique visitor or geographic location estimates are fabricated. Redirects continue after expiry, but counting pauses. The 20,000 aggregate daily cap is not a request/billing cap.
+- Stripe Checkout and the customer portal are implemented for TEST MODE ONLY, with signature-verified webhooks that fetch current subscription state. Neither real charges nor production subscription access are enabled. Do not deploy this sandbox configuration to a public production environment.
+- Print checkout remains intentionally unavailable pending verified 4over API access, actual pricing, delivery costs, tax, preflight and production file output. Manual shipment records are separate from purchase orders.
+
+### Deployment gates
+1. Complete Firebase Blaze billing and authorize Firebase CLI against project realtymetriq. Install Functions dependencies using Node 22; run the Firebase Emulator Suite and test authenticated workspace isolation, redirects, QR counters/admin, shipment rules, and billing before deployment. Local static build and nine unit/smoke tests do not cover the live Firebase/Stripe systems.
+2. For a private staging environment configure Firebase Secret Manager STRIPE_TEST_SECRET_KEY and STRIPE_TEST_WEBHOOK_SECRET and the STRIPE_TEST_PRO_PRICE_ID parameter; create a test recurring price and portal configuration in Stripe; set the signed test webhook endpoint to the staging host /api/stripe/webhook. Billing return URLs in functions/billing.js must be changed to the actual staging hostname before testing. Test all subscription lifecycle events. Never commit secrets.
+3. Set up hosting and domain HTTPS, deploy functions and Firestore rules only after review, add production payment configuration with verified prices and live webhooks, test on staging, and implement production artwork storage and export. Use separate staging and production Firebase projects. Never use test entitlements to unlock production service.
+
+The following sections document the earlier prototype and are retained for historical context.
+
+
 A responsive, portable HTML/CSS/JavaScript prototype for real-estate marketing. All hosting-independent assets are in `dist/`; there are no required external services, package dependencies or API keys.
 
 ## Run locally
