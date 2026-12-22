@@ -1,0 +1,32 @@
+const products=[
+{name:'Yard sign',description:'Reusable hanging panels and temporary yard signs. Customize your artwork, material and mounting.',price:49.99,photo:'signphoto',unit:1},
+{name:'Property flyer',description:'Full-color property flyers to hand out at showings and open houses.',price:39,photo:'flyerphoto',unit:100},
+{name:'Business cards',description:'Make a lasting connection with premium cards and optional QR codes.',price:29,photo:'cardphoto',unit:250}
+];
+const templates=[
+// Original design layouts based on common hanging-panel conventions, not existing brokerage artwork.
+{id:'s5',type:'Yard sign',name:'Brokerage & Contact',style:'Classic',headline:'DESERT RIDGE',details:'REALTY GROUP',brand:'DESERT RIDGE REALTY',contact:'Morgan Reed · 520-555-0142',color:'#ffffff',textcolor:'#18374a',bandcolor:'#18374a',bandtext:'#ffffff',band:true,showdetails:true,showbrand:false,layout:'Portrait',size:'24 × 30 in',finish:'Aluminum',mounting:'Hanging panel holes',sides:'Double-sided',qrmode:'none',signStyle:'brokerage'},
+{id:'s6',type:'Yard sign',name:'Agent Portrait',style:'Modern',headline:'Morgan Reed',brand:'DESERT RIDGE REALTY',details:'YOUR LOCAL REAL ESTATE EXPERT',contact:'Morgan Reed · 520-555-0142',color:'#f4d66b',textcolor:'#22342f',bandcolor:'#22342f',bandtext:'#ffffff',band:false,showdetails:true,layout:'Portrait',size:'24 × 30 in',finish:'Aluminum',mounting:'Hanging panel holes',sides:'Double-sided',qrmode:'none',headshot:'sample-agent',signStyle:'portrait',logo:''},
+{id:'s7',type:'Yard sign',name:'Modern Brokerage',style:'Bold',headline:'FOR SALE',brand:'DESERT RIDGE REALTY',details:'A PLACE TO CALL HOME',contact:'Morgan Reed · 520-555-0142',color:'#eef0ed',textcolor:'#2f3a3b',bandcolor:'#b34a32',bandtext:'#ffffff',band:true,layout:'Portrait',size:'24 × 30 in',finish:'Aluminum',mounting:'Hanging panel holes',sides:'Double-sided',qrmode:'none',signStyle:'block'},
+{id:'s8',type:'Yard sign',name:'Editorial Brand',style:'Minimal',headline:'Desert Ridge',brand:'DESERT RIDGE REALTY',details:'MORGAN REED · REAL ESTATE',contact:'Morgan Reed · 520-555-0142',color:'#273b43',textcolor:'#e5c384',bandcolor:'#273b43',bandtext:'#ffffff',band:false,showbrand:false,showdetails:true,layout:'Portrait',size:'24 × 30 in',finish:'Aluminum',mounting:'Hanging panel holes',sides:'Double-sided',qrmode:'static',align:'left',signStyle:'editorial',logo:''},
+{id:'s1',type:'Yard sign',name:'Classic For Sale',style:'Classic',headline:'FOR SALE',color:'#142c3a',textcolor:'#ffffff',bandcolor:'#d5ed91',bandtext:'#142c3a',band:true,showdetails:false},
+{id:'s2',type:'Yard sign',name:'Open House Directional',style:'Bold',headline:'OPEN HOUSE',details:'SATURDAY · 12–3 PM',color:'#a92727',textcolor:'#ffffff',bandcolor:'#ffffff',bandtext:'#a92727',showdetails:true,band:true},
+{id:'s3',type:'Yard sign',name:'Luxury Estate',style:'Minimal',headline:'FOR SALE',color:'#20201d',textcolor:'#f4e7d0',bandcolor:'#c3ad7e',bandtext:'#20201d',font:'Georgia',band:false,showdetails:false},
+{id:'s4',type:'Yard sign',name:'Agent Signature',style:'Modern',headline:'JUST LISTED',color:'#ffffff',textcolor:'#243d30',bandcolor:'#477a61',bandtext:'#ffffff',band:true,showdetails:true},
+{id:'f1',type:'Property flyer',name:'Modern Listing',style:'Classic',headline:'JUST LISTED',color:'#ffffff',textcolor:'#152b3b',bandcolor:'#152b3b',bandtext:'#ffffff',band:true,photo:'sample',priceText:'$549,000'},
+{id:'f2',type:'Property flyer',name:'Luxury Property',style:'Minimal',headline:'EXCEPTIONAL LIVING',color:'#f5f0e5',textcolor:'#282921',bandcolor:'#d7c3a0',bandtext:'#282921',font:'Georgia',band:true,photo:'sample',priceText:'$549,000'},
+{id:'f3',type:'Property flyer',name:'Open House Invitation',style:'Bold',headline:'OPEN HOUSE',details:'SATURDAY · 12–3 PM',color:'#173a30',textcolor:'#ffffff',bandcolor:'#d5ed91',bandtext:'#152b3b',band:true,photo:'sample',priceText:'$549,000'},
+{id:'f4',type:'Property flyer',name:'Editorial Property',style:'Modern',headline:'YOUR NEXT HOME',color:'#ffffff',textcolor:'#152b3b',bandcolor:'#e8eddf',bandtext:'#152b3b',band:false,photo:'sample',priceText:'$549,000'},
+{id:'b1',type:'Business cards',name:'Signature Professional',style:'Classic',headline:'Morgan Reed',details:'REAL ESTATE AGENT',color:'#142c3a',textcolor:'#ffffff',bandcolor:'#d5ed91',bandtext:'#142c3a',band:true},
+{id:'b2',type:'Business cards',name:'Minimal White',style:'Minimal',headline:'Morgan Reed',details:'REAL ESTATE AGENT',color:'#ffffff',textcolor:'#152b3b',bandcolor:'#477a61',bandtext:'#ffffff',band:false},
+{id:'b3',type:'Business cards',name:'Elegant Gold',style:'Minimal',headline:'Morgan Reed',details:'REAL ESTATE AGENT',color:'#212520',textcolor:'#e8cb90',bandcolor:'#d8bc7a',bandtext:'#212520',font:'Georgia',band:false},
+{id:'b4',type:'Business cards',name:'Modern QR Connect',style:'Modern',headline:'Morgan Reed',details:'REAL ESTATE AGENT',color:'#e1eee7',textcolor:'#173a30',bandcolor:'#477a61',bandtext:'#ffffff',band:true}
+];
+const demoListings=[{id:'l1',address:'1248 Desert Willow Dr',city:'Tucson, AZ',price:'$549,000',details:'3 beds · 2 baths · 1,950 sq ft',status:'Active'},{id:'l2',address:'870 Catalina View',city:'Oro Valley, AZ',price:'$685,000',details:'4 beds · 3 baths · 2,460 sq ft',status:'Active'},{id:'l3',address:'312 Saguaro Court',city:'Marana, AZ',price:'$429,000',details:'3 beds · 2 baths · 1,720 sq ft',status:'Draft'}];
+const campaignSamples=[
+{id:'sample-sign',name:'Yard sign · Classic',listing:'1248 Desert Willow Dr',product:'Yard sign',variant:'Classic For Sale',placement:'Front yard',quantity:2,scans:186,unique:142,series:[8,11,9,15,18,12,21,16,22,15,24,15]},
+{id:'sample-flyer-a',name:'Flyer A · Modern',listing:'1248 Desert Willow Dr',product:'Property flyer',variant:'Modern Listing',placement:'Open house',quantity:100,scans:94,unique:76,series:[4,2,5,6,10,8,9,7,13,11,10,9]},
+{id:'sample-flyer-b',name:'Flyer B · Luxury',listing:'1248 Desert Willow Dr',product:'Property flyer',variant:'Luxury Property',placement:'Open house',quantity:100,scans:58,unique:45,series:[2,3,3,4,5,4,6,5,7,5,8,6]},
+{id:'sample-flyer-c',name:'Flyer C · Editorial',listing:'870 Catalina View',product:'Property flyer',variant:'Editorial Property',placement:'Office handouts',quantity:150,scans:43,unique:35,series:[1,2,3,2,4,4,5,3,5,4,5,5]},
+{id:'sample-card',name:'Agent contact cards',listing:'General marketing',product:'Business cards',variant:'Signature Professional',placement:'Networking',quantity:250,scans:47,unique:39,series:[1,3,2,4,5,3,4,5,6,4,5,5]}
+];

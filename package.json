@@ -1,0 +1,11 @@
+{
+  "name": "realtymetriq-studio",
+  "version": "0.3.0",
+  "private": true,
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "start": "node dev-server.mjs",
+    "build": "node --check dist/data.js && node --check dist/editor.js && node --check dist/upload.js && node --check dist/app.js && node --check dist/qr.js",
+    "test": "node --test tests/smoke.mjs"
+  }
+}
