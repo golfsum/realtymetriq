@@ -109,3 +109,25 @@ test('admin surface gates data behind verified Firebase allowlist; supports all 
   assert.match(rules,/email_verified == true/);
   assert.match(rules,/match \/\{document=\*\*\} \{ allow read, write: if false; \}/);
 });
+
+test('supplier economics calculates contribution margin and never ranks unknown costs as free', async()=>{
+ const c=vm.createContext({});vm.runInContext(await source('supplier-pricing.js'),c);
+ const p=c.SupplierPricing;
+ const a=p.economics({price:199,print:99,shipping:20,extras:0,target:45,feePct:2.9,feeFlat:.3});
+ assert.equal(a.landed,119);assert.equal(a.profit,73.93);
+ assert.ok(a.recommended>199);
+ const atTarget=p.economics({price:a.recommended,print:99,shipping:20,extras:0,target:45,feePct:2.9,feeFlat:.3});
+ assert.ok(atTarget.margin>=45);
+ const r=p.rank([{name:'missing',print:40,shipping:null,extras:0},{name:'complete',print:99,shipping:20,extras:0}],{price:199,target:45,feePct:2.9,feeFlat:.3});
+ assert.equal(r[0].name,'complete');assert.equal(r[1].result,null);
+ assert.equal(p.economics({price:199,print:-1,shipping:0}),null);
+});
+test('Prodigi quote helper uses sandbox quote-only endpoint and rejects live keys',async()=>{
+ const {sandboxQuote}=await import('../scripts/prodigi-sandbox.mjs');
+ let observed;
+ const stub=async(url,options)=>{observed={url,method:options.method,body:JSON.parse(options.body)};return {ok:true,json:async()=>({quotes:[]})};};
+ await sandboxQuote({key:'test-sandbox-key',sku:'TEST-SKU',copies:10},stub);
+ assert.equal(observed.url,'https://api.sandbox.prodigi.com/v4.0/quotes');
+ assert.equal(observed.method,'POST');assert.equal(observed.body.items[0].copies,10);
+ await assert.rejects(()=>sandboxQuote({key:'live_not_allowed',sku:'TEST-SKU',copies:1},stub));
+});

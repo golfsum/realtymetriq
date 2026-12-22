@@ -4,6 +4,7 @@ const views={
  overview:{title:'Overview',icon:'▦',desc:'A snapshot of platform activity and operational health.'},
  users:{title:'Users',icon:'◎',desc:'Observed authenticated accounts, verification and last activity.'},
  orders:{title:'Orders',icon:'▤',desc:'Confirmed print orders, revenue, production costs and delivery status.'},
+ suppliers:{title:'Suppliers & pricing',icon:'◇',desc:'Compare landed costs, plan profitable prices and manage supplier onboarding.'},
  qr:{title:'QR tracking',icon:'▧',desc:'Scan volume, unique estimates and performance by campaign and print product.'},
  errors:{title:'Errors',icon:'!',desc:'Latest browser diagnostics and trusted server-side error reports.'},
  api:{title:'API usage',icon:'⌁',desc:'Browser API samples and trusted server/provider usage reports.'}
@@ -30,7 +31,7 @@ function currentRows(key){
 function showGate(message=''){
  ++epoch; session=null; rows={};failures={};loading=false;lastRefresh=null;
  el('dashboard').hidden=true;el('gate').hidden=false;el('who').textContent='';el('gateStatus').textContent=message;
- el('metrics').replaceChildren();el('tableWrap').replaceChildren();el('overviewPanels').replaceChildren();
+ el('metrics').replaceChildren();el('tableWrap').replaceChildren();el('overviewPanels').replaceChildren();el('supplierPanel').replaceChildren();if(typeof clearSupplierWorkspace==='function')clearSupplierWorkspace();
  const user=authDb?.auth.currentUser;
  el('login').hidden=!!user;el('createAccount').hidden=!!user;el('resetPassword').hidden=!!user;
  el('gateSignOut').hidden=!user;el('refreshAccess').hidden=!user;el('resendVerification').hidden=!user||user.emailVerified;
@@ -95,6 +96,7 @@ const available=(k,value)=>failures[k]?'—':value;
 const noRecords=(k,value)=>failures[k]||!currentRows(k).length?'—':value;
 function pretty(key,r){return sources[key].fields.map(([,field])=>fmt(r[field]));}
 function displayKeys(){
+ if(view==='suppliers')return [];
  if(view==='overview')return ['users'];
  if(view==='errors')return ['clientErrors','errors'];
  if(view==='api')return ['clientApi','api'];
@@ -137,6 +139,10 @@ function render(){
  const revenue=total(o,'revenueUsd'),cost=total(o,'costUsd');
  el('pageTitle').textContent=views[view].title;el('pageDesc').textContent=views[view].desc;
  document.querySelectorAll('.nav-button').forEach(btn=>{btn.classList.toggle('active',btn.dataset.view===view);btn.setAttribute('aria-current',btn.dataset.view===view?'page':'false');});
+ const isSupplier=view==='suppliers';
+ el('supplierPanel').hidden=!isSupplier;el('metrics').hidden=isSupplier;el('tablePanel').hidden=isSupplier;
+ el('range').hidden=isSupplier;el('export').hidden=isSupplier;
+ if(isSupplier){el('overviewPanels').hidden=true;el('notice').classList.remove('error');el('notice').textContent='Supplier planning only · No live ordering or charges · Costs are indicative until confirmed.';renderSupplierPanel();return;}
  const specs={
  overview:[['Observed users',available('users',u.length),'Active in selected period, not all Auth users'],['Confirmed orders',available('orders',o.length),'Trusted order reports only'],['QR scans',noRecords('qr',total(q,'scans')),'Trusted public scan reports'],['Browser error reports',available('clientErrors',ce.length),'Latest report per verified account']],
  users:[['Observed accounts',available('users',u.length),'Last-seen date in period'],['Verified observed',available('users',u.filter(r=>r.verified).length),'Verification status at last visit'],['First seen in period',available('users',u.filter(r=>!Number(el('range').value)||time(r.firstSeen)>=Date.now()-Number(el('range').value)*86400000).length),'First observed, not total signups'],['Firebase user directory','Open console','Authoritative account list in Firebase Auth']],
