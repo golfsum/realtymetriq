@@ -1,3 +1,7 @@
+## Current deployment architecture
+
+RealtyMetriq.com is hosted on Vercel with same-origin, non-cached rewrites for /api/studio/, /api/public/, and /r/ to the existing Firebase Hosting project. Firebase remains the trusted authentication, database, and functions backend; existing printed Firebase QR links still work. The dashboard uses real daily scan, device and engagement aggregates, not unique people or location estimates. Stripe and 4over are intentionally disabled until setup and testing.
+
 # RealtyMetriq — Real Estate Marketing Studio
 
 ## Current implementation (supersedes older prototype notes below)

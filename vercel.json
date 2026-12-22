@@ -1,12 +1,61 @@
 {
-  "framework": null,
-  "buildCommand": "npm run build",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "dist",
-  "installCommand": "npm install",
   "rewrites": [
+    {
+      "source": "/api/studio/:path*",
+      "destination": "https://realtymetriq.web.app/api/studio/:path*"
+    },
+    {
+      "source": "/api/public/:path*",
+      "destination": "https://realtymetriq.web.app/api/public/:path*"
+    },
+    {
+      "source": "/r/:path*",
+      "destination": "https://realtymetriq.web.app/r/:path*"
+    },
     {
       "source": "/admin",
       "destination": "/admin.html"
     }
-  ]
+  ],
+  "headers": [
+    {
+      "source": "/api/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/r/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-store"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Vercel-CDN-Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ],
+  "framework": null,
+  "buildCommand": "npm run build",
+  "installCommand": "npm install"
 }
