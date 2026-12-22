@@ -47,7 +47,7 @@ async function openAccount() {
   body.textContent = 'Connecting to your account…';
   try {
     const {auth,sdk} = await loadAccountAuth();
-    const notice = '<p class="account-note">Your account is secured by Firebase. Studio designs, sample scans and orders remain a device-only preview for now. Signing in does not sync or protect local demo designs.</p>';
+    const notice = '<p class="account-note">Your account is secured by Firebase. Studio designs, sample scans and orders remain a device-only preview for now. Signing in does not sync or protect local demo designs. Signed-in activity and limited diagnostic categories and timings are recorded for operational monitoring; passwords, raw error messages and request contents are not collected.</p>';
     function render(message = '') {
       if (!dialog.open) return;
       const user = auth.currentUser;
@@ -60,7 +60,8 @@ async function openAccount() {
         const buttons = [...body.querySelectorAll('button')];
         buttons.forEach(b=>b.disabled=true);
         status.textContent='Working…';
-        try { render(await action()); } catch (err) { status.textContent=accountError(err); }
+        const started=performance.now();
+        try { render(await action()); if(typeof recordClientApi==='function')recordClientApi('auth.account',performance.now()-started,true); } catch (err) { status.textContent=accountError(err); if(typeof recordClientApi==='function')recordClientApi('auth.account',performance.now()-started,false); if(typeof recordClientError==='function')recordClientError('account'); }
         finally {buttons.forEach(b=>b.disabled=false);}
       }
       if (user) {
@@ -69,7 +70,7 @@ async function openAccount() {
         body.querySelector('#accountVerify').hidden=user.emailVerified;
         body.querySelector('#accountRefresh').hidden=user.emailVerified;
         body.querySelector('#accountVerify').onclick=()=>perform(async()=>{await sdk.sendEmailVerification(user);return 'Verification email sent.';});
-        body.querySelector('#accountRefresh').onclick=()=>perform(async()=>{await sdk.reload(user);await user.getIdToken(true);return 'Account refreshed.';});
+        body.querySelector('#accountRefresh').onclick=()=>perform(async()=>{await sdk.reload(user);await user.getIdToken(true);if(typeof trackVerification==='function')trackVerification(user);return 'Account refreshed.';});
         body.querySelector('#accountSignOut').onclick=()=>perform(async()=>{await sdk.signOut(auth);return 'Signed out.';});
       } else {
         const email = body.querySelector('#rmEmail');

@@ -79,3 +79,33 @@ test('static server returns all application assets with correct MIME', async () 
     assert.equal((await fetch(base+'/missing.file')).status,404);
   } finally {child.kill()}
 });
+
+test('admin surface gates data behind verified Firebase allowlist; supports all report sections', async () => {
+  const makeNode=()=>({hidden:false,disabled:false,textContent:'',children:[],value:'',dataset:{},style:{},classList:{toggle(){},remove(){},add(){}},append(...args){this.children.push(...args)},replaceChildren(...args){this.children=args},setAttribute(){},querySelectorAll:()=>[]});
+  const nodes=new Map(),get=id=>{if(!nodes.has(id))nodes.set(id,makeNode());return nodes.get(id);};
+  get('dashboard').hidden=true;get('range').value='30';
+  const c=vm.createContext({document:{getElementById:get,createElement:makeNode,querySelectorAll:()=>[],querySelector:()=>makeNode()},Date,Intl,console,loadAccountAuth:()=>Promise.reject(Error('Mock network'))});
+  vm.runInContext(await source('admin.js'),c);
+  await new Promise(resolve=>setImmediate(resolve));
+  const r=code=>vm.runInContext(code,c);
+  assert.equal(get('dashboard').hidden,true);
+  r("authDb={auth:{currentUser:{uid:'customer', email:'customer@example.invalid',emailVerified:true}},fs:{doc:()=>({}),getDocFromServer:async()=>({exists:()=>false})},db:{}}");
+  assert.equal(await r('checkAccess()'),false);
+  assert.equal(get('dashboard').hidden,true);
+  r("authDb={auth:{currentUser:{uid:'admin', email:'admin@example.invalid',emailVerified:true}},fs:{doc:()=>({}),getDocFromServer:async()=>({exists:()=>true,data:()=>({enabled:true})})},db:{}}");
+  assert.equal(await r('checkAccess()'),true);
+  assert.equal(get('dashboard').hidden,false);
+  for(const key of ['overview','users','orders','qr','errors','api']){
+    r("selectView("+JSON.stringify(key)+")");
+    assert.ok(get('pageTitle').textContent.length>0);
+    assert.equal(get('metrics').children.length,4);
+    assert.ok(get('tableWrap').children.length>0);
+  }
+  r('showGate()');assert.equal(get('dashboard').hidden,true);
+  assert.equal(get('tableWrap').children.length,0);
+  assert.equal(r("csvCell('=1+1')"),'"\'=1+1"');
+  const rules=await readFile(new URL('../firestore.rules',import.meta.url),'utf8');
+  assert.match(rules,/match \/adminAllowlist\/\{email\}/);
+  assert.match(rules,/email_verified == true/);
+  assert.match(rules,/match \/\{document=\*\*\} \{ allow read, write: if false; \}/);
+});

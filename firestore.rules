@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // adminAllowlist/{verifiedEmail}: enabled bool; console/Admin SDK only.
+    // userActivity/{uid}: firstSeen, lastSeen (server timestamps), verified bool.
+    // clientErrors/{uid}: at timestamp, kind fixed enum; latest client report.
+    // clientApiSamples/{uid}: at timestamp, operation enum, latencyMs int, ok bool.
+    // adminOrders, adminQrDaily, adminApiDaily, adminServerErrors: trusted
+    // server-only reporting projections; at timestamp plus numeric/report fields.
+    // No private user contact details or credentials are in reporting documents.
+    function isAuthenticated() { return request.auth != null; }
+    function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }
+    function verifiedEmail() {
+      return isAuthenticated() && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
+    }
+    function isAdmin() {
+      return verifiedEmail()
+        && exists(/databases/$(database)/documents/adminAllowlist/$(request.auth.token.email))
+        && get(/databases/$(database)/documents/adminAllowlist/$(request.auth.token.email)).data.enabled == true;
+    }
+    function validActivity(d) {
+      return d.keys().hasAll(['firstSeen','lastSeen','verified'])
+        && d.keys().hasOnly(['firstSeen','lastSeen','verified'])
+        && d.firstSeen is timestamp && d.lastSeen == request.time
+        && d.firstSeen <= d.lastSeen && d.verified is bool
+        && d.verified == request.auth.token.email_verified;
+    }
+    function validError(d) {
+      return d.keys().hasAll(['at','kind']) && d.keys().hasOnly(['at','kind'])
+        && d.at == request.time && d.kind is string && d.kind.size() <= 20
+        && d.kind in ['javascript','promise','account'];
+    }
+    function validApi(d) {
+      return d.keys().hasAll(['at','operation','latencyMs','ok'])
+        && d.keys().hasOnly(['at','operation','latencyMs','ok'])
+        && d.at == request.time && d.operation is string && d.operation.size() <= 30
+        && d.operation in ['auth.account','firestore.activity']
+        && d.latencyMs is int && d.latencyMs >= 0 && d.latencyMs <= 120000
+        && d.ok is bool;
+    }
+    function afterCooldown(previous) {
+      return previous is timestamp && request.time >= previous + duration.value(15,'m');
+    }
+    match /adminAllowlist/{email} {
+      allow get: if verifiedEmail() && request.auth.token.email == email;
+      allow list, write: if false;
+    }
+    match /userActivity/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 250;
+      allow create: if isOwner(uid) && validActivity(request.resource.data)
+        && request.resource.data.firstSeen == request.time;
+      allow update: if isOwner(uid) && validActivity(request.resource.data)
+        && request.resource.data.firstSeen == resource.data.firstSeen
+        && (afterCooldown(resource.data.lastSeen)
+          || (resource.data.verified == false && request.resource.data.verified == true));
+      allow delete: if false;
+    }
+    match /clientErrors/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 250;
+      allow create: if isOwner(uid) && verifiedEmail() && validError(request.resource.data);
+      allow update: if isOwner(uid) && verifiedEmail() && validError(request.resource.data)
+        && afterCooldown(resource.data.at);
+      allow delete: if false;
+    }
+    match /clientApiSamples/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 250;
+      allow create: if isOwner(uid) && verifiedEmail() && validApi(request.resource.data);
+      allow update: if isOwner(uid) && verifiedEmail() && validApi(request.resource.data)
+        && afterCooldown(resource.data.at);
+      allow delete: if false;
+    }
+    // Payment/scan/usage/error records are never trusted from a customer browser.
+    match /adminOrders/{id} { allow get: if isAdmin(); allow list: if isAdmin() && request.query.limit <= 250; allow write: if false; }
+    match /adminQrDaily/{id} { allow get: if isAdmin(); allow list: if isAdmin() && request.query.limit <= 250; allow write: if false; }
+    match /adminApiDaily/{id} { allow get: if isAdmin(); allow list: if isAdmin() && request.query.limit <= 250; allow write: if false; }
+    match /adminServerErrors/{id} { allow get: if isAdmin(); allow list: if isAdmin() && request.query.limit <= 250; allow write: if false; }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

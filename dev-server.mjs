@@ -8,7 +8,7 @@ const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset
 createServer(async (req,res)=>{
   try{
     const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
-    const file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
+    const file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname==='/admin'?'/admin.html':pathname));
     if(!file.startsWith(root)){res.writeHead(403);return res.end('Forbidden')}
     if(!(await stat(file)).isFile())throw Error('Not found');
     res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream'});
