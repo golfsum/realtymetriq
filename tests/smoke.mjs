@@ -131,3 +131,30 @@ test('Prodigi quote helper uses sandbox quote-only endpoint and rejects live key
  assert.equal(observed.method,'POST');assert.equal(observed.body.items[0].copies,10);
  await assert.rejects(()=>sandboxQuote({key:'live_not_allowed',sku:'TEST-SKU',copies:1},stub));
 });
+
+test('shipment tracking identifies delays, missing estimates and carrier links safely',async()=>{
+ const c=vm.createContext({Date,URL});vm.runInContext(await source('shipment-model.js'),c);
+ const m=c.ShipmentModel, now=Date.parse('2026-12-21T12:00:00Z');
+ const r={id:'RM-1',uid:'user-1',status:'shipped',product:'Yard sign',carrier:'UPS',tracking:'1Z1234',eta:new Date(now+86400000),updatedAt:new Date(now)};
+ assert.equal(m.health(r,now),'On schedule');
+ assert.equal(m.health({...r,eta:new Date(now-1)},now),'Overdue');
+ assert.equal(m.health({...r,tracking:''},now),'Missing tracking');
+ assert.equal(m.health({...r,eta:null},now),'No estimate');
+ assert.equal(m.health({...r,updatedAt:new Date(now-73*3600000)},now),'Needs update');
+ assert.equal(m.health({...r,status:'delivered',eta:new Date(now-1)},now),'Delivered');
+ assert.equal(m.health({...r,status:'exception'},now),'Exception');
+ assert.equal(m.match(r,'user-1','all',now),true);
+ assert.equal(m.match(r,'1z1234','all',now),true);
+ assert.equal(m.match(r,'wrong','all',now),false);
+ assert.equal(m.match({...r,eta:new Date(now-1)},'','attention',now),true);
+ assert.equal(m.trackingUrl('UPS','1Z1234'),'https://www.ups.com/track?tracknum=1Z1234');
+ assert.equal(m.trackingUrl('UPS','javascript:evil'),null);
+ assert.equal(m.trackingUrl('toString','123456'),null);
+ const rules=await readFile(new URL('../firestore.rules',import.meta.url),'utf8');
+ assert.match(rules,/match \/shipmentOrders\/\{id\}/);
+ assert.match(rules,/request\.resource\.data\.uid == resource\.data\.uid/);
+ assert.match(rules,/allow create: if isAdmin\(\) && id\.matches/);
+ assert.match(rules,/allow update: if isAdmin\(\) && validShipment/);
+ assert.match(await source('admin.html'),/shipping\.html\?mode=admin/);
+ assert.match(await source('app.js'),/Track confirmed shipments/);
+});

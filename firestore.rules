@@ -7,6 +7,11 @@ service cloud.firestore {
     // clientApiSamples/{uid}: at timestamp, operation enum, latencyMs int, ok bool.
     // adminOrders, adminQrDaily, adminApiDaily, adminServerErrors: trusted
     // server-only reporting projections; at timestamp plus numeric/report fields.
+    // shipmentOrders/{orderId}: admin-managed single-package tracking projection.
+    // uid (immutable customer Firebase ID), product, supplier, supplierOrder,
+    // status, carrier, tracking, shipNote (customer-visible; no address/contact),
+    // eta (nullable timestamp), createdAt (immutable), updatedAt (server time).
+    // No payment data, pricing, private support notes or addresses stored here.
     // No private user contact details or credentials are in reporting documents.
     function isAuthenticated() { return request.auth != null; }
     function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }
@@ -71,6 +76,40 @@ service cloud.firestore {
       allow create: if isOwner(uid) && verifiedEmail() && validApi(request.resource.data);
       allow update: if isOwner(uid) && verifiedEmail() && validApi(request.resource.data)
         && afterCooldown(resource.data.at);
+      allow delete: if false;
+    }
+    function bounded(s, min, max) {
+      return s is string && s.size() >= min && s.size() <= max;
+    }
+    function validShipment(d) {
+      return d.keys().hasAll(['uid','product','supplier','supplierOrder','status','carrier','tracking','shipNote','eta','createdAt','updatedAt'])
+        && d.keys().hasOnly(['uid','product','supplier','supplierOrder','status','carrier','tracking','shipNote','eta','createdAt','updatedAt'])
+        && bounded(d.uid,1,128) && d.uid.matches('^[A-Za-z0-9_-]+$')
+        && bounded(d.product,1,120) && bounded(d.supplier,1,80)
+        && bounded(d.supplierOrder,0,100) && bounded(d.shipNote,0,300)
+        && bounded(d.status,1,30) && d.status in ['confirmed','artwork-approved','printing','shipped','delivered','exception','cancelled']
+        && bounded(d.carrier,0,10) && d.carrier in ['','UPS','FedEx','USPS','DHL','Other']
+        && bounded(d.tracking,0,80) && (d.tracking == '' || d.tracking.matches('^[A-Za-z0-9 -]{4,80}$'))
+        && (d.eta == null || d.eta is timestamp)
+        && d.createdAt is timestamp && d.createdAt <= request.time && d.updatedAt == request.time;
+    }
+    // Manual operators may correct shipment statuses (including skipped milestones
+    // after a carrier update); these records do not trigger payments or orders.
+    // A completed/cancelled shipment cannot be reopened from the web dashboard.
+    function shipmentTransition() {
+      return !(resource.data.status in ['delivered','cancelled'])
+        || request.resource.data.status == resource.data.status;
+    }
+    match /shipmentOrders/{id} {
+      allow get: if isAdmin() || (verifiedEmail() && isOwner(resource.data.uid));
+      allow list: if request.query.limit <= 250 && (isAdmin() || (verifiedEmail() && isOwner(resource.data.uid)));
+      allow create: if isAdmin() && id.matches('^[A-Za-z0-9_-]{1,80}$')
+        && validShipment(request.resource.data) && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/userActivity/$(request.resource.data.uid));
+      allow update: if isAdmin() && validShipment(request.resource.data)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && shipmentTransition();
       allow delete: if false;
     }
     // Payment/scan/usage/error records are never trusted from a customer browser.

@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node dev-server.mjs",
     "start": "node dev-server.mjs",
-    "build": "node --check dist/data.js && node --check dist/editor.js && node --check dist/upload.js && node --check dist/app.js && node --check dist/qr.js && node --check dist/account.js && node --check dist/telemetry.js && node --check dist/admin.js && node --check dist/supplier-pricing.js && node --check dist/suppliers.js && node --check scripts/prodigi-sandbox.mjs",
+    "build": "node --check dist/data.js && node --check dist/editor.js && node --check dist/upload.js && node --check dist/app.js && node --check dist/qr.js && node --check dist/account.js && node --check dist/telemetry.js && node --check dist/admin.js && node --check dist/supplier-pricing.js && node --check dist/suppliers.js && node --check scripts/prodigi-sandbox.mjs && node --check dist/shipment-model.js && node --check dist/shipping.js",
     "test": "node --test tests/smoke.mjs",
     "quote:sandbox": "node scripts/prodigi-sandbox.mjs"
   }
