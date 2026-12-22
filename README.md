@@ -45,3 +45,7 @@ Design research: Canva real estate template collection (https://www.canva.com/co
 
 ## Validation
 Run `npm test` for catalog, QR library, simulated analytics, studio rendering and HTTP asset smoke tests. Run `npm run build` for syntax checks. Full interactive browser testing is recommended before going live.
+
+## Firebase foundation
+
+The dedicated `realtymetriq` Firebase Spark project is provisioned with the web application, email/password authentication, authorized production domain, and Firestore in US multi-region production mode. The Account dialog uses the public web SDK configuration, supports account creation, sign-in, verification, password reset, and sign-out. Sessions are browser-session scoped. No admin credentials are committed. The existing studio remains an explicitly labeled device-only demo; authentication does not make local storage account-private. Firestore access is denied until secure user-scoped data rules and synchronization are implemented. Google sign-in requires a public support email; Cloud Storage, Functions, Stripe, print fulfillment and public tracking remain pending. Test authentication end-to-end on the authorized deployed domain before launch.

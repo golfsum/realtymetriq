@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node dev-server.mjs",
     "start": "node dev-server.mjs",
-    "build": "node --check dist/data.js && node --check dist/editor.js && node --check dist/upload.js && node --check dist/app.js && node --check dist/qr.js",
+    "build": "node --check dist/data.js && node --check dist/editor.js && node --check dist/upload.js && node --check dist/app.js && node --check dist/qr.js && node --check dist/account.js",
     "test": "node --test tests/smoke.mjs"
   }
 }
