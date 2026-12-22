@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id),af=$('agentForm'),pf=$('propertyForm');let owner=null,agent=null,properties=[],editing=null,agentPhoto='',propertyPhoto='',generation=0,freeLink='',pendingImport=null;
 try{pendingImport=JSON.parse(sessionStorage.getItem('rm-publish-import'));sessionStorage.removeItem('rm-publish-import');}catch{}
 const make=(t,v)=>{const e=document.createElement(t);if(v!==undefined)e.textContent=v;return e;};
-function link(kind,id){return 'https://realtymetriq.web.app/'+kind+'.html?id='+encodeURIComponent(id);}
+function link(kind,id){return realtyPublicOrigin+'/'+kind+'.html?id='+encodeURIComponent(id);}
 function button(t,fn){const b=make('button',t);b.className='btn light small';b.type='button';b.onclick=fn;return b;}
 function preview(id,value){const e=$(id);e.hidden=!value;if(value)e.src=value;else e.removeAttribute('src');}
 async function compress(file){if(!file)return '';if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error('Use JPEG, PNG or WebP under 12 MB.');const bmp=await createImageBitmap(file);try{const c=document.createElement('canvas');let size=Math.min(1,1100/Math.max(bmp.width,bmp.height));c.width=Math.max(1,Math.round(bmp.width*size));c.height=Math.max(1,Math.round(bmp.height*size));const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bmp,0,0,c.width,c.height);let data=c.toDataURL('image/jpeg',.76);if(data.length>400000)data=c.toDataURL('image/jpeg',.45);if(data.length>400000)throw Error('Choose a smaller photo.');return data;}finally{bmp.close();}}

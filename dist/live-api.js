@@ -1,3 +1,7 @@
+// Stable public URL for new printed codes. Previously printed Firebase links continue to work.
+const realtyPublicOrigin='https://realtymetriq.com';
+function realtyCampaignURL(id){return realtyPublicOrigin+'/r/'+encodeURIComponent(id);}
+function isRealtyCampaignURL(value){try{const u=new URL(value);return ['https://realtymetriq.com','https://www.realtymetriq.com','https://realtymetriq.web.app','https://realtymetriq.firebaseapp.com'].includes(u.origin)&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/r\/[A-Za-z0-9_-]{20,80}\/?$/.test(u.pathname);}catch{return false;}}
 // Never accept local plan flags as authorization.
 async function studioApi(path,method='GET',body,expectedUid){
  const {auth}=await loadAccountAuth(),user=auth.currentUser;

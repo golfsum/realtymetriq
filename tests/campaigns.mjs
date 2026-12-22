@@ -14,3 +14,11 @@ test('custom-domain routing uses the trusted Firebase functions and never caches
  for(const path of ['api/studio','api/public','r'])assert.equal(config.rewrites.find(r=>r.source==='/'+path+'/:path*').destination,'https://realtymetriq.web.app/'+path+'/:path*');
  for(const path of ['/api/:path*','/r/:path*'])assert.equal(config.headers.find(h=>h.source===path).headers.find(h=>h.key==='Vercel-CDN-Cache-Control').value,'no-store');
 });
+test('new branded QR URLs recognize legacy Firebase URLs without confusing unrelated sites',async()=>{
+ const {readFile}=await import('node:fs/promises');const {runInNewContext}=await import('node:vm');const code=await readFile(new URL('../dist/live-api.js',import.meta.url),'utf8');
+ const id='a'.repeat(27);
+ const check=runInNewContext(code+'\n;({make:realtyCampaignURL,valid:isRealtyCampaignURL})',{URL,encodeURIComponent});
+ assert.equal(check.make(id),'https://realtymetriq.com/r/'+id);
+ assert.equal(check.valid(check.make(id)),true);assert.equal(check.valid('https://realtymetriq.web.app/r/'+id),true);
+ assert.equal(check.valid('https://evil.example/r/'+id),false);assert.equal(check.valid('https://realtymetriq.com/r/short'),false);
+});
