@@ -9,7 +9,7 @@
   <a href="index.html" class="back">← Back to RealtyMetriq</a></div>
 </section>
 <div id="dashboard" class="layout" hidden>
-<aside class="sidebar"><a class="logo" href="index.html"><span class="mark">RM</span>Realty<span>Metriq</span></a><div class="side-label">Administration</div><nav id="navigation" aria-label="Admin sections"></nav><a class="nav-button" href="shipping.html?mode=admin">▤ Shipping &amp; tracking</a><div class="side-bottom"><a href="https://console.firebase.google.com/project/realtymetriq/overview" target="_blank" rel="noopener noreferrer">Firebase console ↗</a><a href="index.html">← Customer studio</a><button id="signOut" class="link">Sign out</button></div></aside>
+<aside class="sidebar"><a class="logo" href="index.html"><span class="mark">RM</span>Realty<span>Metriq</span></a><div class="side-label">Administration</div><nav id="navigation" aria-label="Admin sections"></nav><a class="nav-button" href="shipping.html?mode=admin">▤ Shipping &amp; tracking</a><a class="nav-button" href="visitors.html" data-visitor-metrics hidden>◎ Website visitors</a><div class="side-bottom"><a href="https://console.firebase.google.com/project/realtymetriq/overview" target="_blank" rel="noopener noreferrer">Firebase console ↗</a><a href="index.html">← Customer studio</a><button id="signOut" class="link">Sign out</button></div></aside>
 <main><header class="topbar"><div><button id="menu" aria-label="Toggle navigation">☰</button><span>Admin console</span></div><div class="topright"><span class="status"><i></i> Authorized admin</span><span id="who"></span></div></header>
 <div class="content"><div class="heading"><div><p class="label">RealtyMetriq operations</p><h1 id="pageTitle">Overview</h1><p id="pageDesc" class="muted"></p></div><div class="controls"><label class="sr-only" for="range">Date range</label><select id="range"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="0">All loaded records</option></select><button id="refresh" class="secondary">↻ Refresh</button><button id="export" class="primary">Export CSV</button></div></div>
 <div id="notice" class="notice" role="status"></div><div id="metrics" class="metrics"></div>
@@ -17,5 +17,5 @@
 <div id="supplierPanel" hidden></div><section class="panel" id="tablePanel"><div class="panel-head"><div><h2 id="tableTitle"></h2><p id="tableDesc" class="muted"></p></div><label class="sr-only" for="search">Filter records</label><input type="search" id="search" placeholder="Filter records…"></div><div id="tableWrap" class="table-wrap"></div></section>
 <footer class="admin-footer">Private admin reports and inquiries · No customer payment details or API secrets.</footer>
 </div></main></div>
-<script src="account.js"></script><script src="supplier-pricing.js"></script><script src="suppliers.js"></script><script src="admin.js"></script></body></html>
+<script src="account.js"></script><script src="supplier-pricing.js"></script><script src="suppliers.js"></script><script src="lead-availability.js"></script><script src="admin.js"></script></body></html>
 

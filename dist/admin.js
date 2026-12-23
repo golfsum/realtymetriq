@@ -14,7 +14,7 @@ const sources={
  inquiries:{collection:'launchInquiries',time:'createdAt',fields:[['Name','name'],['Email','email'],['Brokerage','brokerage'],['Phone','phone'],['Interest','interest'],['Message','message'],['Received','createdAt']]},
  users:{collection:'userActivity',time:'lastSeen',fields:[['Account ID','id'],['Email verified','verified'],['First seen','firstSeen'],['Last seen','lastSeen']]},
  orders:{collection:'adminOrders',time:'at',fields:[['Order ID','id'],['Product','product'],['Quantity','quantity'],['Status','status'],['Revenue (USD)','revenueUsd'],['Cost (USD)','costUsd'],['Created','at']]},
- qr:{collection:'adminQrDaily',time:'at',fields:[['Campaign','campaign'],['Product / variant','product'],['Scans','scans'],['Page views','pageViews'],['Contact downloads','contactDownloads'],['Property saves','propertySaves'],['Listing clicks','listingClicks'],['Call clicks','callClicks'],['Text clicks','textClicks'],['Email clicks','emailClicks'],['Date','at']]},
+ qr:{collection:'adminQrDaily',time:'at',fields:[['Campaign','campaign'],['Product / variant','product'],['Scans','scans'],['Page views','pageViews'],['Contact downloads','contactDownloads'],['Property saves','propertySaves'],['Listing clicks','listingClicks'],['Call clicks','callClicks'],['Text clicks','textClicks'],['Email clicks','emailClicks'],['Inquiries','leads'],['Date','at']]},
  clientErrors:{collection:'clientErrors',time:'at',fields:[['Account ID','id'],['Category','kind'],['Last occurrence','at']]},
  errors:{collection:'adminServerErrors',time:'at',fields:[['Service','service'],['Code','code'],['Severity','severity'],['Count','count'],['Date','at']]},
  clientApi:{collection:'clientApiSamples',time:'at',fields:[['Account ID','id'],['Operation','operation'],['Success','ok'],['Latency (ms)','latencyMs'],['Observed','at']]},
@@ -54,7 +54,7 @@ async function checkAccess(){
   if(!allowed.exists()||allowed.data().enabled!==true||auth.currentUser?.uid!==user.uid){
    showGate('This account does not have administrator access.');return false;
   }
-  session=user.uid;el('gate').hidden=true;el('dashboard').hidden=false;el('who').textContent=user.email;
+  session=user.uid;el('gate').hidden=true;el('dashboard').hidden=false;if(typeof revealLeadInbox==='function')revealLeadInbox();el('who').textContent=user.email;
   return true;
  } catch {showGate('Unable to verify administrator access. Check your connection or permissions.');return false;}
 }

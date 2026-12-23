@@ -32,17 +32,17 @@ function makePages(db,FieldValue,entitlement){
  }
  async function publicRecord(kind,id){
   const s=await (kind==='property'?listing(id):agent(id)).get();if(!s.exists||s.data().published!==true)throw C.error(404,'This page is not available.');
-  if(kind==='property'){const a=await agent(s.data().agentId).get();if(!a.exists||a.data().published!==true)throw C.error(404,'This page is not available.');return {property:P.publicListing(id,s.data()),agent:P.publicAgent(a.id,a.data())};}
+  if(kind==='property'){const a=await agent(s.data().agentId).get();if(!a.exists||a.data().published!==true)throw C.error(404,'This page is not available.');return {property:P.publicListing(id,s.data()),agent:P.publicAgent(a.id,a.data()),leadCapture:true};}
   // Single-field query avoids a composite index; publication filtering is server-side.
   const rows=await db.collection('publicProperties').where('agentId','==',id).limit(50).get();
-  return {agent:P.publicAgent(id,s.data()),properties:rows.docs.filter(r=>r.data().published===true).map(r=>{const v=P.publicListing(r.id,r.data());return {...v,photo:''};})};
+  return {leadCapture:true,agent:P.publicAgent(id,s.data()),properties:rows.docs.filter(r=>r.data().published===true).map(r=>{const v=P.publicListing(r.id,r.data());return {...v,photo:''};})};
  }
  async function publicRoute(req,res){
-  const path=req.path.replace(/^\/api\/public/,'');const m=path.match(/^\/(property|agent)\/([A-Za-z0-9_-]{20,80})$/);
+  const path=req.path.replace(/^\/api\/public/,'');if(path==='/capabilities'&&req.method==='GET')return res.json({leadCapture:true,visitorMetrics:true});const m=path.match(/^\/(property|agent)\/([A-Za-z0-9_-]{20,80})$/);
   if(m&&req.method==='GET')return res.json(await publicRecord(m[1],m[2]));
   if(path==='/engagement'&&req.method==='POST'){
    const {campaignId,kind,id,event}=req.body||{};if(!C.validId(campaignId)||!C.validId(id)||!['property','agent'].includes(kind)||!P.EVENTS.includes(event))throw C.error(400,'Invalid event.');
-   if(C.bot(req.get('User-Agent')||''))return res.status(204).end();
+   if(!require('./visitors').eligible(req))return res.status(204).end();
    const ref=db.doc('qrCampaigns/'+campaignId),s=await ref.get(),c=s.data();if(!P.matchesCampaign(c,kind,id)||!await entitlement(c.uid))return res.status(204).end();
    const day=C.day(),daily=ref.collection('daily').doc(day);
    await db.runTransaction(async tx=>{const [d,current]=await tx.getAll(daily,ref);if(!P.matchesCampaign(current.data(),kind,id)||((d.data()||{})[event]||0)>=20000)return;tx.set(daily,{day,[event]:FieldValue.increment(1)},{merge:true});tx.set(db.doc('adminQrDaily/'+campaignId+'_'+day),{at:new Date(day+'T00:00:00Z'),campaign:c.name,product:c.product+' / '+c.variant,[event]:FieldValue.increment(1)},{merge:true});});

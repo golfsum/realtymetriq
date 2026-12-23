@@ -3,6 +3,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/public/visit",
+      "destination": "https://us-central1-realtymetriq.cloudfunctions.net/publicPages/api/public/visit"
+    },
+    {
       "source": "/api/studio/:path*",
       "destination": "https://realtymetriq.web.app/api/studio/:path*"
     },
