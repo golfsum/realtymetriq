@@ -89,3 +89,17 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-se
 .account-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .account-status{color:#175e3d;font-size:14px;min-height:1em}
 .account-note{color:#64748b;font-size:13px;line-height:1.5;margin-top:18px}
+
+/* Prelaunch pricing and request information */
+.plan .launch-price{font-size:clamp(1.35rem,2.2vw,1.8rem);line-height:1.2}
+.interest-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:48px;align-items:start;padding:64px 0}
+.interest-layout h1{font-size:clamp(2rem,5vw,3.5rem);line-height:1.12;margin:14px 0}
+.interest-layout p{line-height:1.65}
+.interest-form{padding:28px;background:white;border:1px solid #dce4e4;border-radius:18px;box-shadow:0 12px 34px #18374a0c}
+.interest-form label{display:block;font-weight:600;margin-top:16px}
+.interest-form input,.interest-form select,.interest-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;border:1px solid #c9d6d8;border-radius:8px;padding:11px;font:inherit;background:white}
+.interest-form input:disabled{background:#f4f6f6}
+.interest-form .actions{flex-wrap:wrap;margin-top:18px}
+.interest-form .privacy-note{font-size:.85rem;color:#526671}
+.interest-form [role=status]{min-height:1.5em;font-weight:600}
+@media(max-width:760px){.interest-layout{grid-template-columns:1fr;gap:24px;padding:30px 0}.interest-form{padding:20px}}

@@ -2,6 +2,7 @@
 const el=id=>document.getElementById(id);
 const views={
  overview:{title:'Overview',icon:'▦',desc:'A snapshot of platform activity and operational health.'},
+ inquiries:{title:'Inquiries',icon:'✉',desc:'Private pricing and early-access requests from verified contacts.'},
  users:{title:'Users',icon:'◎',desc:'Observed authenticated accounts, verification and last activity.'},
  orders:{title:'Orders',icon:'▤',desc:'Confirmed print orders, revenue, production costs and delivery status.'},
  suppliers:{title:'Suppliers & pricing',icon:'◇',desc:'Compare landed costs, plan profitable prices and manage supplier onboarding.'},
@@ -10,6 +11,7 @@ const views={
  api:{title:'API usage',icon:'⌁',desc:'Browser API samples and trusted server/provider usage reports.'}
 };
 const sources={
+ inquiries:{collection:'launchInquiries',time:'createdAt',fields:[['Name','name'],['Email','email'],['Brokerage','brokerage'],['Phone','phone'],['Interest','interest'],['Message','message'],['Received','createdAt']]},
  users:{collection:'userActivity',time:'lastSeen',fields:[['Account ID','id'],['Email verified','verified'],['First seen','firstSeen'],['Last seen','lastSeen']]},
  orders:{collection:'adminOrders',time:'at',fields:[['Order ID','id'],['Product','product'],['Quantity','quantity'],['Status','status'],['Revenue (USD)','revenueUsd'],['Cost (USD)','costUsd'],['Created','at']]},
  qr:{collection:'adminQrDaily',time:'at',fields:[['Campaign','campaign'],['Product / variant','product'],['Scans','scans'],['Page views','pageViews'],['Contact downloads','contactDownloads'],['Property saves','propertySaves'],['Listing clicks','listingClicks'],['Call clicks','callClicks'],['Text clicks','textClicks'],['Email clicks','emailClicks'],['Date','at']]},
@@ -76,7 +78,7 @@ async function refresh(){
   }));
   if(epoch!==current||auth.currentUser?.uid!==uid)return;
   // Never show stale privileged data on permission errors.
-  if(result.some(r=>r.status==='rejected'&&r.reason?.code==='permission-denied')){
+  if(result.some((r,i)=>Object.keys(sources)[i]!=='inquiries'&&r.status==='rejected'&&r.reason?.code==='permission-denied')){
    showGate('Access was denied while retrieving reports.');return;
   }
   rows={};failures={};
@@ -102,7 +104,7 @@ function displayKeys(){
  if(view==='api')return ['clientApi','api'];
  return [view];
 }
-const sourceTitles={users:'Observed accounts',orders:'Confirmed orders',qr:'Campaign scan reports',clientErrors:'Latest browser diagnostics',errors:'Server error reports',clientApi:'Latest browser API samples',api:'Server/provider API usage'};
+const sourceTitles={inquiries:'Launch inquiries',users:'Observed accounts',orders:'Confirmed orders',qr:'Campaign scan reports',clientErrors:'Latest browser diagnostics',errors:'Server error reports',clientApi:'Latest browser API samples',api:'Server/provider API usage'};
 function filtered(k){
  const term=el('search').value.trim().toLowerCase();
  return currentRows(k).filter(r=>!term||pretty(k,r).join(' ').toLowerCase().includes(term));
@@ -113,7 +115,7 @@ function renderTables(){
    if(displayKeys().length>1){const h=node('h2','',sourceTitles[key]);h.style.margin='18px 0 7px';out.append(h);}
    if(failures[key]){out.append(node('p','empty','Could not load this report. Refresh to retry.'));continue;}
    const data=filtered(key);
-   if(!data.length){const empty=node('div','empty');empty.append(node('b','',el('search').value?'No matching records':'No records yet'),node('span','',key==='users'||key.startsWith('client')?'Records appear as eligible customers use the signed-in studio.':'Waiting for trusted server integration or the first real event.'));out.append(empty);continue;}
+   if(!data.length){const empty=node('div','empty');empty.append(node('b','',el('search').value?'No matching records':'No records yet'),node('span','',key==='users'||key.startsWith('client')?'Records appear as eligible customers use the signed-in studio.':key==='inquiries'?'Submitted requests appear here.':'Waiting for trusted server integration or the first real event.'));out.append(empty);continue;}
    const t=node('table'),thead=node('thead'),tr=node('tr');for(const [label] of sources[key].fields)tr.append(node('th','',label));thead.append(tr);t.append(thead);
    const body=node('tbody');for(const row of data){const r=node('tr');for(const value of pretty(key,row))r.append(node('td','',value));body.append(r);}t.append(body);out.append(t);
  }
@@ -144,7 +146,8 @@ function render(){
  el('range').hidden=isSupplier;el('export').hidden=isSupplier;
  if(isSupplier){el('overviewPanels').hidden=true;el('notice').classList.remove('error');el('notice').textContent='Supplier planning only · No live ordering or charges · Costs are indicative until confirmed.';renderSupplierPanel();return;}
  const specs={
- overview:[['Observed users',available('users',u.length),'Active in selected period, not all Auth users'],['Confirmed orders',available('orders',o.length),'Trusted order reports only'],['QR scans',noRecords('qr',total(q,'scans')),'Trusted public scan reports'],['Browser error reports',available('clientErrors',ce.length),'Latest report per verified account']],
+ overview:[['Launch inquiries',available('inquiries',currentRows('inquiries').length),'Verified contact requests'],['Observed users',available('users',u.length),'Active in selected period, not all Auth users'],['Confirmed orders',available('orders',o.length),'Trusted order reports only'],['QR scans',noRecords('qr',total(q,'scans')),'Trusted public scan reports'],['Browser error reports',available('clientErrors',ce.length),'Latest report per verified account']],
+ inquiries:[['Requests',available('inquiries',currentRows('inquiries').length),'Verified contacts in selected date range'],['Print inquiries',available('inquiries',currentRows('inquiries').filter(r=>r.interest==='print').length),'Print quotes and products'],['Agent Pro inquiries',available('inquiries',currentRows('inquiries').filter(r=>r.interest==='pro').length),'QR analytics'],['Brokerage inquiries',available('inquiries',currentRows('inquiries').filter(r=>r.interest==='team').length),'Team tools']],
  users:[['Observed accounts',available('users',u.length),'Last-seen date in period'],['Verified observed',available('users',u.filter(r=>r.verified).length),'Verification status at last visit'],['First seen in period',available('users',u.filter(r=>!Number(el('range').value)||time(r.firstSeen)>=Date.now()-Number(el('range').value)*86400000).length),'First observed, not total signups'],['Firebase user directory','Open console','Authoritative account list in Firebase Auth']],
  orders:[['Confirmed orders',available('orders',o.length),'No demo orders included'],['Revenue',noRecords('orders',money(revenue)),'Reported USD'],['Production cost',noRecords('orders',money(cost)),'Reported vendor cost'],['Gross profit',noRecords('orders',money(revenue-cost)),'Before other expenses']],
  qr:[['Total scans',noRecords('qr',total(q,'scans')),'Trusted redirect reports'],['Contact downloads',noRecords('qr',total(q,'contactDownloads')),'vCard download requests'],['Campaigns observed',noRecords('qr',new Set(q.map(r=>r.campaign)).size),'Distinct campaign labels'],['Page views',noRecords('qr',total(q,'pageViews')),'Reported page load events']],
@@ -186,3 +189,4 @@ init().then(async({auth,sdk})=>{
  sdk.onAuthStateChanged(auth,user=>{if(!user)showGate();else if(session&&user.uid!==session)showGate('Account changed. Sign in again.');});
  if(auth.currentUser)await refresh();
 }).catch(()=>showGate('Firebase sign-in is unavailable. Refresh to retry.'));
+

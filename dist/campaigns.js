@@ -31,7 +31,7 @@ function render(){
 async function load(){
  const run=++request;el('report').hidden=true;el('adminTest').hidden=true;el('download').hidden=true;el('editor').hidden=true;el('status').textContent='Connecting…';items=[];owner=null;
  try{const {auth}=await loadAccountAuth(),user=auth.currentUser;if(!user)throw Error('Sign in using Account, then refresh.');owner=user.uid;
- const entitlement=await studioApi('/entitlement','GET',undefined,owner);if(run!==request)return;el('adminTest').hidden=!entitlement.canTest||entitlement.source==='subscription';if(!entitlement.active)throw Error(entitlement.canTest?'Enable administrator test access to verify QR campaigns without payment.':'QR analytics requires a subscription. Checkout is not available yet.');
+ const entitlement=await studioApi('/entitlement','GET',undefined,owner);if(run!==request)return;el('adminTest').hidden=!entitlement.canTest||entitlement.source==='subscription';if(!entitlement.active)throw Error(entitlement.canTest?'Enable administrator test access to verify QR campaigns without payment.':'QR analytics requires a subscription. Pricing is coming soon; request information for early access.');
  const [result,ownedPages]=await Promise.all([studioApi('/campaigns?days='+el('days').value,'GET',undefined,owner),studioApi('/pages','GET',undefined,owner)]);if(run!==request)return;items=result.items;pages=ownedPages;updateFilters();el('report').hidden=false;el('status').textContent=(entitlement.source==='admin-test'?'Admin test access until '+new Date(entitlement.expiresAt).toLocaleString():'Account connected')+' · '+items.length+' of '+result.limit+' campaigns';render();
  }catch(e){if(run===request)el('status').textContent=e.message;}
 }

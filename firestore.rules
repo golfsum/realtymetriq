@@ -118,5 +118,23 @@ service cloud.firestore {
     match /adminApiDaily/{id} { allow get: if isAdmin(); allow list: if isAdmin() && request.query.limit <= 250; allow write: if false; }
     match /adminServerErrors/{id} { allow get: if isAdmin(); allow list: if isAdmin() && request.query.limit <= 250; allow write: if false; }
     match /{document=**} { allow read, write: if false; }
+    // Private launch inquiries: one immutable request per verified Firebase UID.
+    // Contact fields are never public; only the allowlisted admin can read them.
+    function validInquiry(d) {
+      return d.keys().hasAll(['name','email','brokerage','phone','interest','message','createdAt'])
+        && d.keys().hasOnly(['name','email','brokerage','phone','interest','message','createdAt'])
+        && bounded(d.name,1,100) && bounded(d.email,3,254)
+        && d.email == request.auth.token.email
+        && bounded(d.brokerage,0,120) && bounded(d.phone,0,40)
+        && bounded(d.interest,1,20) && d.interest in ['general','print','studio','pro','team','pages']
+        && bounded(d.message,0,1500) && d.createdAt == request.time;
+    }
+    match /launchInquiries/{uid} {
+      allow create: if verifiedEmail() && isOwner(uid) && validInquiry(request.resource.data);
+      allow get: if isAdmin();
+      allow list: if isAdmin() && request.query.limit <= 250;
+      allow update, delete: if false;
+    }
   }
 }
+

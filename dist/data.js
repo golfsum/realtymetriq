@@ -1,7 +1,7 @@
 const products=[
-{name:'Yard sign',description:'Reusable hanging panels and temporary yard signs. Customize your artwork, material and mounting.',price:49.99,photo:'signphoto',unit:1},
-{name:'Property flyer',description:'Full-color property flyers to hand out at showings and open houses.',price:39,photo:'flyerphoto',unit:100},
-{name:'Business cards',description:'Make a lasting connection with premium cards and optional QR codes.',price:29,photo:'cardphoto',unit:250}
+{name:'Yard sign',description:'Reusable hanging panels and temporary yard signs. Customize your artwork, material and mounting.',photo:'signphoto',unit:1},
+{name:'Property flyer',description:'Full-color property flyers to hand out at showings and open houses.',photo:'flyerphoto',unit:100},
+{name:'Business cards',description:'Make a lasting connection with premium cards and optional QR codes.',photo:'cardphoto',unit:250}
 ];
 const templates=[
 // Original design layouts based on common hanging-panel conventions, not existing brokerage artwork.

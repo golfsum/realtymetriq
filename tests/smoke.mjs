@@ -96,10 +96,10 @@ test('admin surface gates data behind verified Firebase allowlist; supports all 
   r("authDb={auth:{currentUser:{uid:'admin', email:'admin@example.invalid',emailVerified:true}},fs:{doc:()=>({}),getDocFromServer:async()=>({exists:()=>true,data:()=>({enabled:true})})},db:{}}");
   assert.equal(await r('checkAccess()'),true);
   assert.equal(get('dashboard').hidden,false);
-  for(const key of ['overview','users','orders','qr','errors','api']){
+  for(const key of ['overview','users','orders','qr','errors','api','inquiries']){
     r("selectView("+JSON.stringify(key)+")");
     assert.ok(get('pageTitle').textContent.length>0);
-    assert.equal(get('metrics').children.length,4);
+    assert.equal(get('metrics').children.length,key==='overview'?5:4);
     assert.ok(get('tableWrap').children.length>0);
   }
   r('showGate()');assert.equal(get('dashboard').hidden,true);
@@ -158,4 +158,16 @@ test('shipment tracking identifies delays, missing estimates and carrier links s
  assert.match(rules,/allow update: if isAdmin\(\) && validShipment/);
  assert.match(await source('admin.html'),/shipping\.html\?mode=admin/);
  assert.match(await source('app.js'),/Track confirmed shipments/);
+});
+
+test('prelaunch pricing and private inquiry intake', async()=>{
+ const home=await source('index.html'), page=await source('interest.html'), logic=await source('interest.js');
+ assert.doesNotMatch(home,/\$(?:0|19|49)(?:<|\s)/);
+ assert.equal((home.match(/class="price launch-price">Coming soon/g)||[]).length,3);
+ assert.match(home,/href="interest.html"/);
+ assert.match(page,/id="submitInquiry" type="submit" disabled/);
+ assert.match(logic,/await fs.setDoc\(/);
+ assert.match(logic,/launchInquiries',u.uid/);
+ const rules=await readFile(new URL('../firestore.rules',import.meta.url),'utf8');
+ assert.match(rules,/match \/launchInquiries\/\{uid\} \{\s*allow create: if verifiedEmail\(\) && isOwner\(uid\) && validInquiry\(request.resource.data\);\s*allow get: if isAdmin\(\);\s*allow list: if isAdmin\(\) && request.query.limit <= 250;\s*allow update, delete: if false;/);
 });
