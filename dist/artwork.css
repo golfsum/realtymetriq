@@ -28,3 +28,8 @@
 .brand-asset{border:1px solid #dce5dc;border-radius:10px;padding:12px;min-width:0}
 .brand-asset img{display:block;max-height:100px;max-width:100%;object-fit:contain;margin:12px auto}.brand-asset img[hidden]{display:none}
 .brand-asset .btn{width:100%}@media(max-width:580px){.brand-assets{grid-template-columns:1fr}}
+#socialStage{border-radius:12px;background:#e8eee9;padding:12px;display:grid;place-items:center;min-height:180px}#socialStage svg{width:min(100%,calc(65dvh * var(--social-ratio,1)));height:auto;box-shadow:0 6px 15px #152b3b22}
+@media(max-width:760px){#socialStage svg{width:min(100%,calc(46dvh * var(--social-ratio,1)))}}
+.artwork-controls .toggle{display:flex;align-items:center;gap:10px;min-height:44px}
+.artwork-controls .toggle input[type=checkbox]{width:21px;height:21px;flex:none}
+.upload-check{margin:8px 0;line-height:1.45;white-space:normal;overflow-wrap:anywhere}

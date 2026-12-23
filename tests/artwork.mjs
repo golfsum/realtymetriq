@@ -32,3 +32,13 @@ test('marketing kit creates distinct drafts; no fake campaigns, no sample brandi
  assert.equal(kit.length,4);assert.equal(new Set(kit.map(d=>d.id)).size,4);assert.ok(kit.every(d=>d.listingId==='l1'&&d.brand==='My Brokerage'&&d.url==='https://example.com/home'&&d.qrmode==='static'&&d.order===false&&!d.campaignId));
  assert.equal(kit[1].photo,''); assert.equal(kit[2].headline,'Jane Doe'); assert.equal(kit[3].details,'Saturday 1–3');
 });
+test('social graphics use exact format dimensions and safely escape listing details',async()=>{
+ const c=vm.createContext({URL,Blob,console});for(const f of ['artwork.js','social.js'])vm.runInContext(await source(f),c);
+ const s=vm.runInContext(`socialArtwork({address:'12 <Main>',city:'Tucson',price:'$500,000'}, {format:'Story / reel cover',brand:'Pinecrest',headline:'JUST LISTED',contact:'Jane',bg:'#123456'}, {})`,c);
+ assert.equal(s.w,1080);assert.equal(s.h,1920);assert.match(s.svg,/12 &lt;Main&gt;/);assert.doesNotMatch(s.svg,/<Main>/);
+});
+test('upload preflight rejects fake file signatures and flags mismatched print proportions',async()=>{
+ const c=vm.createContext({URL,Blob,TextDecoder,Uint8Array,console});vm.runInContext(await source('upload-check.js'),c);
+ c.fake=new Blob(['not a PDF'],{type:'application/pdf'});c.fake.name='fake.pdf';await assert.rejects(vm.runInContext('inspectPrintFile(fake)',c),/do not match/);
+ assert.match(vm.runInContext("printImageCheck({kind:'PNG',width:300,height:300},'18 × 24 in')",c),/Low resolution.*aspect ratio differs/);
+});
