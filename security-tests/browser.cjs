@@ -1,0 +1,22 @@
+const {chromium}=require('playwright'),{spawn}=require('child_process'),assert=require('assert/strict');
+const server=spawn(process.execPath,['dev-server.mjs'],{env:{...process.env,PORT:'38216'},stdio:'ignore'});
+(async()=>{let b;try{await new Promise(r=>setTimeout(r,600));b=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--no-sandbox']});
+const page=await b.newPage({viewport:{width:390,height:844}}),err=[],viol=[];
+page.on('pageerror',e=>err.push(e.message));
+await page.addInitScript(()=>{window.__securityProbe=0;window.__viol=[];document.addEventListener('securitypolicyviolation',e=>window.__viol.push({directive:e.effectiveDirective,blocked:e.blockedURI}));});
+await page.route('https://**/*',r=>r.abort());
+await page.route('**/account.js',r=>r.fulfill({contentType:'application/javascript',body:"async function loadAccountAuth(){throw Error('No auth fixture')} async function openAccount(){}"}));
+const base='http://127.0.0.1:38216/';
+const response=await page.goto(base);assert.match(response.headers()['content-security-policy'],/script-src-attr 'none'/);
+await page.evaluate(()=>{localStorage.setItem('realtymetriq-drafts',JSON.stringify([{id:123,type:'Yard sign',quantity:'<img src=x onerror=window.__securityProbe=1>',headline:'<script>window.__securityProbe=2</script>',brand:'Test',qrmode:'none'}]));localStorage.setItem('realtymetriq-listings',JSON.stringify([{id:'l',address:'<img src=x onerror=window.__securityProbe=3>',city:'Tucson',price:'$1',details:'Sample',status:'Active',photo:'https://example.invalid/secret.png'}]));});
+await page.reload();await page.goto(base+'#app/designs');await page.locator('#appcontent').getByText('<script>window.__securityProbe=2</script>',{exact:true}).waitFor();assert.equal(await page.locator('#appcontent img').count(),0);assert.equal(await page.evaluate(()=>window.__securityProbe),0);
+await page.goto(base+'#app/listings');await page.locator('#appcontent').getByText('<img src=x onerror=window.__securityProbe=3>',{exact:true}).waitFor();assert.equal(await page.locator('#appcontent img.listing-upload').count(),0);
+await page.goto(base+'#app/templates');await page.locator('#appcontent .templatevisual').first().click();await page.locator('[data-mobile-view=edit]').click();await page.locator('#dialogbody #headline').waitFor();await page.locator('#dialogbody #headline').fill('<svg onload=window.__securityProbe=4>');await page.locator('[data-mobile-view=preview]').click();await page.locator('#dialogbody #save').click();await page.locator('#notice').getByText('Design saved',{exact:false}).waitFor();
+await page.locator('#overlay .dialogtop button.close').click();await page.goto(base+'#app/overview');await page.locator('#appcontent').getByRole('button',{name:'+ Add listing'}).click();await page.locator('#listingForm').waitFor();await page.locator('#overlay .dialogtop button.close').click();
+await page.goto(base+'#app/templates');await page.locator('#appcontent').getByRole('button',{name:'Upload your own design'}).click();await page.locator('#dialogbody .upload-product-list button').first().click();await page.locator('#artfront').waitFor();await page.locator('#overlay .dialogtop button.close').click();
+assert.equal(await page.evaluate(()=>window.__securityProbe),0);
+const v=await page.evaluate(()=>window.__viol);assert.equal(v.filter(x=>x.directive==='script-src-attr'||x.directive==='script-src-elem').length,0,JSON.stringify(v));assert.deepEqual(err,[]);
+await page.evaluate(()=>{const x=document.createElement('img');x.src='/not-found.png';x.setAttribute('onerror','window.__securityProbe=99');document.body.append(x);const s=document.createElement('script');s.textContent='window.__securityProbe=98';document.body.append(s);});
+await page.waitForTimeout(300);assert.equal(await page.evaluate(()=>window.__securityProbe),0);assert.ok((await page.evaluate(()=>window.__viol)).some(x=>x.directive.startsWith('script-src')));
+console.log('PASS: mobile studio navigation, editor save, upload, malicious stored markup inert, restricted image fetch, inline scripts/event handlers blocked by CSP.');
+}finally{await b?.close();server.kill()}})().catch(e=>{console.error(e);process.exitCode=1})

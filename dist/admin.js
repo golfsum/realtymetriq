@@ -162,7 +162,7 @@ function render(){
  el('notice').textContent=(bad?bad+' report sources failed to load. ':'')+'Live Firestore reports • '+(lastRefresh?'Refreshed '+lastRefresh.toLocaleTimeString():'Loading')+' • Client reports are sampled and untrusted; no sample orders or scans.';
 }
 function selectView(key){if(!views[key])return;view=key;el('search').value='';document.querySelector('.sidebar').classList.remove('open');render();}
-function csvCell(value){let s=String(value);if(/^[\s]*[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+function csvCell(value){let s=String(value);if(/^[\s\uFEFF]*[=+\-@＝＋－＠\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function exportCsv(){
  if(!session)return;
  const keys=displayKeys().filter(k=>!failures[k]);const output=[['Report source','Field 1','Field 2','Field 3','Field 4','Field 5','Field 6','Field 7']];

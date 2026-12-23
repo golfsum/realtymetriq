@@ -4,9 +4,9 @@ const url=(k,i)=>realtyPublicOrigin+'/'+k+'.html?id='+encodeURIComponent(i);
 function read(){try{return M.normalize(JSON.parse(localStorage.getItem(key)))}catch{return M.normalize(null)}}
 function write(v){localStorage.setItem(key,JSON.stringify(M.normalize(v)));}
 function action(txt,fn,cls='btn light'){const b=n('button',txt,cls);b.type='button';b.onclick=fn;return b;}
-function anchor(txt,href,cls='btn light'){const a=n('a',txt,cls);a.href=href;return a;}
+function anchor(txt,href,cls='btn light'){const a=n('a',txt,cls);try{const u=new URL(href,location.href);if(['https:','mailto:','tel:','sms:'].includes(u.protocol)&&!u.username&&!u.password||u.protocol==='blob:'&&u.origin===location.origin){a.href=u.href;a.rel='noopener noreferrer';}else a.setAttribute('aria-disabled','true');}catch{a.setAttribute('aria-disabled','true')}return a;}
 function card(){return n('article',undefined,'page-card');}
-function image(src,cls,alt){const im=n('img',undefined,cls);im.src=src;im.alt=alt;return im;}
+function image(src,cls,alt){const im=n('img',undefined,cls);if(typeof src==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(src)&&src.length<=400000)im.src=src;im.alt=alt;return im;}
 function event(name){if(navigator.globalPrivacyControl||navigator.doNotTrack==='1')return;if(!M.valid(campaignId)||!M.valid(id)||!['agent','property'].includes(kind))return;fetch('/api/public/engagement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({campaignId,kind,id,event:name}),keepalive:true}).catch(()=>{});}
 function countedLink(txt,href,type,cls){const a=anchor(txt,href,cls);a.addEventListener('click',()=>event(type));return a;}
 function saveButton(type,i,add,remove,eventName){const b=action(read()[type].includes(i)?remove:add,()=>{try{const before=read(),after=M.toggle(before,type,i);write(after);const added=after[type].includes(i);b.textContent=added?remove:add;if(added&&eventName)event(eventName);status.textContent=added?'Saved on this device.':'Removed from saved items.';}catch(e){status.textContent='Unable to save on this device: '+e.message;}});return b;}

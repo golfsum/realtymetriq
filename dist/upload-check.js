@@ -8,7 +8,7 @@ async function inspectPrintFile(file){
  if(!png&&!jpg&&!pdf)throw Error('The file contents do not match PDF, PNG or JPEG.');
  if(pdf){if(!/\.pdf$/i.test(file.name))throw Error('PDF files must have a .pdf extension.');return {kind:'PDF',note:'PDF signature verified; page count, trim size, colors and bleed still need supplier review.'};}
  if(png&&!/\.png$/i.test(file.name)||jpg&&!/\.jpe?g$/i.test(file.name))throw Error('File extension does not match its image format.');
- const u=URL.createObjectURL(file);try{const image=new Image();await new Promise((ok,fail)=>{image.onload=ok;image.onerror=()=>fail(Error('The image could not be decoded.'));image.src=u});if(!image.naturalWidth||!image.naturalHeight)throw Error('Invalid image dimensions.');return {kind:png?'PNG':'JPEG',width:image.naturalWidth,height:image.naturalHeight};}finally{URL.revokeObjectURL(u)}
+ const u=URL.createObjectURL(file);try{const image=new Image();await new Promise((ok,fail)=>{image.onload=ok;image.onerror=()=>fail(Error('The image could not be decoded.'));image.src=u});if(image.naturalWidth*image.naturalHeight>40000000)throw Error('Image exceeds the 40 megapixel safety limit.');if(!image.naturalWidth||!image.naturalHeight)throw Error('Invalid image dimensions.');return {kind:png?'PNG':'JPEG',width:image.naturalWidth,height:image.naturalHeight};}finally{URL.revokeObjectURL(u)}
 }
 function printImageCheck(info,size){
  if(!info)return 'Checking original artwork…';

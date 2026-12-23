@@ -3,11 +3,19 @@ const crypto=require('node:crypto');
 const MAX_WORKSPACE_BYTES=5*1024*1024, CHUNK_BYTES=400*1024;
 function error(status,message){return Object.assign(new Error(message),{status});}
 function validId(id){return typeof id==='string'&&/^[A-Za-z0-9_-]{20,80}$/.test(id);}
+// These are browser redirects, not server-side fetches. Public HTTPS only.
 function safeDestination(raw){
- if(typeof raw!=='string'||raw.length>2048||/[\u0000-\u0020\u007f]/.test(raw))throw error(400,'Enter a valid HTTPS destination.');
- let u;try{u=new URL(raw);}catch{throw error(400,'Enter a valid HTTPS destination.');}
- if(u.protocol!=='https:'||u.username||u.password||!u.hostname.includes('.')||u.hostname==='localhost'||u.hostname.endsWith('.local')||u.hostname.endsWith('.internal')||/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)||u.hostname.includes(':')||['realtymetriq.com','www.realtymetriq.com','realtymetriq.web.app','realtymetriq.firebaseapp.com'].includes(u.hostname)&&u.pathname.startsWith('/r/'))throw error(400,'Enter a public HTTPS destination, not a redirect or private address.');
- return u.href;
+ const invalid=()=>error(400,'Enter a public HTTPS destination, not a redirect or private address.');
+ if(typeof raw!=='string'||raw.length>2048||!/^https:\/\//i.test(raw)||/[\s\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\\]/u.test(raw))throw invalid();
+ // Reject escaped ASCII controls and ambiguous authority delimiters.
+ if(/%(?:0[0-9a-f]|1[0-9a-f]|7f)/i.test(raw))throw invalid();
+ let u;try{u=new URL(raw);}catch{throw invalid();}
+ const h=u.hostname.toLowerCase().replace(/\.$/,'');
+ if(u.protocol!=='https:'||u.username||u.password||u.port||!h.includes('.')||h==='localhost'||h.endsWith('.localhost')||h.endsWith('.local')||h.endsWith('.internal')||h.endsWith('.test')||h.endsWith('.invalid')||h.endsWith('.onion')||/^\d+\.\d+\.\d+\.\d+$/.test(h)||h.includes(':')||h.split('.').some(label=>!/^([a-z0-9]|[a-z0-9][a-z0-9-]{0,61}[a-z0-9])$/.test(label)))throw invalid();
+ const own=['realtymetriq.com','www.realtymetriq.com','realtymetriq.web.app','realtymetriq.firebaseapp.com','realtymetriq.vercel.app','realtymetriq-golf-sum.vercel.app','realtymetriq-git-main-golf-sum.vercel.app'].includes(h)||/^realtymetriq-[a-z0-9-]+-golf-sum\.vercel\.app$/.test(h);
+ let path;try{path=decodeURIComponent(u.pathname).toLowerCase();}catch{throw invalid();}
+ if(own&&!['/','/index.html','/agent.html','/property.html'].includes(path))throw invalid();
+ u.hostname=h;return u.href;
 }
 function text(raw,max,required=false){if(typeof raw!=='string'||raw.length>max||required&&!raw.trim())throw error(400,'Invalid campaign field.');return raw.trim();}
 function campaignInput(d){if(!d||typeof d!=='object')throw error(400,'Invalid campaign.');return {

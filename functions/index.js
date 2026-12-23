@@ -7,9 +7,10 @@ const C=require('./core'),V=require('./visitors');
 initializeApp();const db=getFirestore();
 const opt={region:'us-central1',maxInstances:2,timeoutSeconds:30,memory:'256MiB'};
 const cap=20000; // cap stored aggregate hits per campaign/day, not visitor requests or billing
-const noCache=res=>res.set('Cache-Control','no-store');
+const noCache=res=>{res.set('Cache-Control','private, no-store');res.set('X-Content-Type-Options','nosniff');res.set('X-Frame-Options','DENY');res.set('Referrer-Policy','no-referrer');res.set('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; base-uri 'none'");};
+const S=require('./security'),validateRequest=S.validateRequest,limit=S.limiter();
 async function identity(req){
- const h=req.get('Authorization')||'';if(!h.startsWith('Bearer '))throw C.error(401,'Sign in to continue.');
+ const h=req.get('Authorization')||'';if(!h.startsWith('Bearer ')||h.length>8192)throw C.error(401,'Sign in to continue.');
  let t;try{t=await getAuth().verifyIdToken(h.slice(7),true);}catch{throw C.error(401,'Sign in again.');}
  if(!t.email_verified)throw C.error(403,'Verify your email first.');return t;
 }
@@ -52,10 +53,12 @@ async function writeWorkspace(u,body){
 const campaignRef=id=>db.doc('qrCampaigns/'+id);
 const pages=require('./pages').makePages(db,FieldValue,entitlement);
 const leads=require('./leads').makeLeads(db,FieldValue,entitlement);
-exports.publicPages=onRequest(opt,async(req,res)=>{noCache(res);res.set('Referrer-Policy','no-referrer');try{if(req.path==='/api/public/visit'){if(!V.validSite(req))throw C.error(400,'Invalid visit.');if(!V.eligible(req))return res.status(204).end();const day=C.day(),mark=V.marker(req,{day,path:'/api/public/visit',name:V.SITE}),ref=db.doc('adminVisitorDaily/'+day);const counted=await db.runTransaction(async tx=>{const snap=await tx.get(ref),data=snap.data()||{};if((data.pageViews||0)>=cap)return false;tx.set(ref,{day,at:new Date(day+'T00:00:00Z'),pageViews:FieldValue.increment(1),estimatedDailyVisitors:FieldValue.increment(mark.repeat?0:1),repeatViews:FieldValue.increment(mark.repeat?1:0),[req.body.page+'Views']:FieldValue.increment(1)},{merge:true});return true;});if(counted)res.set('Set-Cookie',mark.cookie);return res.status(204).end();}return await pages.publicRoute(req,res);}catch(e){return sendError(res,e);}});
+exports.publicPages=onRequest(opt,async(req,res)=>{noCache(res);res.set('Referrer-Policy','no-referrer');try{validateRequest(req,4096);if(!limit(req.method==='POST'?'public-events':'public-reads',req.method==='POST'?600:1200))throw C.error(429,'Temporarily busy. Try again shortly.');if(req.path==='/api/public/visit'){if(!V.validSite(req))throw C.error(400,'Invalid visit.');if(!V.eligible(req))return res.status(204).end();const day=C.day(),mark=V.marker(req,{day,path:'/api/public/visit',name:V.SITE}),ref=db.doc('adminVisitorDaily/'+day);const counted=await db.runTransaction(async tx=>{const snap=await tx.get(ref),data=snap.data()||{};if((data.pageViews||0)>=cap)return false;tx.set(ref,{day,at:new Date(day+'T00:00:00Z'),pageViews:FieldValue.increment(1),estimatedDailyVisitors:FieldValue.increment(mark.repeat?0:1),repeatViews:FieldValue.increment(mark.repeat?1:0),[req.body.page+'Views']:FieldValue.increment(1)},{merge:true});return true;});if(counted)res.set('Set-Cookie',mark.cookie);return res.status(204).end();}return await pages.publicRoute(req,res);}catch(e){return sendError(res,e);}});
 exports.studioApi=onRequest(opt,async(req,res)=>{
  noCache(res);try{
+  if(!(req.method==='POST'&&/^\/api\/studio\/admin-test\/?$/.test(req.path)&&!req.rawBody?.length))validateRequest(req,req.path.endsWith('/workspace')?6*1024*1024:512*1024);
   const token=await identity(req),user=token.uid,path=req.path.replace(/^\/api\/studio/,'').replace(/\/$/,'')||'/';
+  if(!limit('studio:'+user+':'+(req.method==='GET'?'read':'write'),req.method==='GET'?120:30))throw C.error(429,'Too many requests. Try again shortly.');
   if(path==='/admin-visitors'&&req.method==='GET'){if(!await canTest(token))throw C.error(403,'Administrator access required.');const rows=await db.collection('adminVisitorDaily').orderBy('day','desc').limit(90).get();return res.json({items:rows.docs.map(d=>{const v=d.data();return {day:v.day,pageViews:v.pageViews||0,estimatedDailyVisitors:v.estimatedDailyVisitors||0,repeatViews:v.repeatViews||0,homeViews:v.homeViews||0,propertyViews:v.propertyViews||0,agentViews:v.agentViews||0};})});}
   if(path==='/lead-submit'||path==='/lead-settings'||path==='/leads'||path.startsWith('/leads/'))return await leads.route(token,path,req,res);
   if(path==='/pages'||path.startsWith('/pages/')||path==='/saved'){const result=await pages.ownerRoute(user,path,req,res);if(res.headersSent)return result;return res.status(404).json({error:'Not found.'});}
@@ -101,9 +104,9 @@ exports.qrRedirect=onRequest({...opt,timeoutSeconds:15},async(req,res)=>{
  const route=V.qrRoute(req.path),id=route?.id;if(!id)return res.status(404).send('QR code not found');
  try{
   const ref=campaignRef(id),snap=await ref.get();if(!snap.exists||snap.data().enabled!==true)return res.status(404).send('This QR code is unavailable.');
-  const campaign=snap.data(),kind=campaign.destinationKind||'url',url=kind==='property'||kind==='agent'?('/'+kind+'.html?id='+encodeURIComponent(campaign.targetId)+'&c='+encodeURIComponent(id)):C.safeDestination(campaign.destination);
+  const campaign=snap.data(),kind=campaign.destinationKind||'url',url=kind==='property'||kind==='agent'?(C.validId(campaign.targetId)?'https://realtymetriq.com/'+kind+'.html?id='+encodeURIComponent(campaign.targetId)+'&c='+encodeURIComponent(id):'https://realtymetriq.com/'):C.safeDestination(campaign.destination);
   // A cancelled plan does not break printed signs. It pauses measurement.
-  if(req.method==='GET'&&V.eligible(req)){
+  if(req.method==='GET'&&V.eligible(req)&&limit('qr-measurement',1200)){
    try{if(await entitlement(campaign.uid)){
    const day=C.day(),device=C.device(req.get('User-Agent')||''),daily=ref.collection('daily').doc(day),mark=route.branded?V.marker(req,{day,path:'/r/'+id}):null;
    const counted=await db.runTransaction(async tx=>{

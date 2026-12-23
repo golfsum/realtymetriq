@@ -41,9 +41,10 @@ function makePages(db,FieldValue,entitlement){
   const path=req.path.replace(/^\/api\/public/,'');if(path==='/capabilities'&&req.method==='GET')return res.json({leadCapture:true,visitorMetrics:true});const m=path.match(/^\/(property|agent)\/([A-Za-z0-9_-]{20,80})$/);
   if(m&&req.method==='GET')return res.json(await publicRecord(m[1],m[2]));
   if(path==='/engagement'&&req.method==='POST'){
-   const {campaignId,kind,id,event}=req.body||{};if(!C.validId(campaignId)||!C.validId(id)||!['property','agent'].includes(kind)||!P.EVENTS.includes(event))throw C.error(400,'Invalid event.');
+   const {campaignId,kind,id,event}=req.body||{};if(!require('./visitors').sameSite(req)||Object.keys(req.body||{}).length!==4)throw C.error(400,'Invalid event source.');if(!C.validId(campaignId)||!C.validId(id)||!['property','agent'].includes(kind)||!P.EVENTS.includes(event))throw C.error(400,'Invalid event.');
    if(!require('./visitors').eligible(req))return res.status(204).end();
    const ref=db.doc('qrCampaigns/'+campaignId),s=await ref.get(),c=s.data();if(!P.matchesCampaign(c,kind,id)||!await entitlement(c.uid))return res.status(204).end();
+   const target=await (kind==='property'?listing(id):agent(id)).get();if(!target.exists||target.data().uid!==c.uid||target.data().published!==true)return res.status(204).end();
    const day=C.day(),daily=ref.collection('daily').doc(day);
    await db.runTransaction(async tx=>{const [d,current]=await tx.getAll(daily,ref);if(!P.matchesCampaign(current.data(),kind,id)||((d.data()||{})[event]||0)>=20000)return;tx.set(daily,{day,[event]:FieldValue.increment(1)},{merge:true});tx.set(db.doc('adminQrDaily/'+campaignId+'_'+day),{at:new Date(day+'T00:00:00Z'),campaign:c.name,product:c.product+' / '+c.variant,[event]:FieldValue.increment(1)},{merge:true});});
    return res.status(204).end();

@@ -17,8 +17,11 @@ function qrRoute(path){
  const m=path.match(/^\/(branded\/)?r\/([A-Za-z0-9_-]{20,80})\/?$/);
  return m?{branded:!!m[1],id:m[2]}:null;
 }
-function validSite(req){
+function sameSite(req){
  const origin=req.get('Origin');
- return req.method==='POST'&&origin==='https://realtymetriq.com'&&(!req.get('Sec-Fetch-Site')||req.get('Sec-Fetch-Site')==='same-origin')&&req.body&&Object.keys(req.body).length===1&&['home','property','agent'].includes(req.body.page);
+ return ['https://realtymetriq.com','https://www.realtymetriq.com','https://realtymetriq.web.app','https://realtymetriq.firebaseapp.com'].includes(origin)&&(!req.get('Sec-Fetch-Site')||req.get('Sec-Fetch-Site')==='same-origin');
 }
-module.exports={DAY,SITE,optedOut,eligible,seen,cookie,marker,qrRoute,validSite};
+function validSite(req){
+ return req.method==='POST'&&sameSite(req)&&req.body&&Object.keys(req.body).length===1&&['home','property','agent'].includes(req.body.page);
+}
+module.exports={DAY,SITE,optedOut,eligible,seen,cookie,marker,qrRoute,validSite,sameSite};

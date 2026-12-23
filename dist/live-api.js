@@ -19,6 +19,6 @@ async function studioApi(path,method='GET',body,expectedUid){
 
 async function startBilling(operation){
  const status=document.getElementById('billingStatus');status.textContent='Connecting to Stripe test mode…';
- try{const result=await studioApi('/billing/'+operation,'POST');const target=new URL(result.url);if(target.protocol!=='https:'||!['checkout.stripe.com','billing.stripe.com'].includes(target.hostname))throw Error('Invalid billing link.');location.assign(target.href);}
+ try{const result=await studioApi('/billing/'+operation,'POST');const target=new URL(result.url);if(target.protocol!=='https:'||target.username||target.password||target.port||!['checkout.stripe.com','billing.stripe.com'].includes(target.hostname))throw Error('Invalid billing link.');location.assign(target.href);}
  catch(e){status.textContent=e.message;}
 }

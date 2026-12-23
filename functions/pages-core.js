@@ -10,10 +10,12 @@ function profileInput(v){if(!v||typeof v!=='object'||typeof v.published!=='boole
 }
 function listingInput(v){if(!v||typeof v!=='object'||typeof v.published!=='boolean'||!['For sale','Pending','Sold','Coming soon'].includes(v.status))throw err(400,'Invalid listing.');
  const links=Array.isArray(v.links)?v.links:[];if(links.length>5)throw err(400,'Use up to five listing links.');
- return {address:field(v.address,180,true),city:field(v.city??'',100),price:field(v.price??'',50),beds:field(v.beds??'',20),baths:field(v.baths??'',20),area:field(v.area??'',30),description:field(v.description??'',2000),status:v.status,photo:photo(v.photo),published:v.published,links:links.map(l=>({label:field(l.label,60,true),url:C.safeDestination(l.url)}))};
+ return {address:field(v.address,180,true),city:field(v.city??'',100),price:field(v.price??'',50),beds:field(v.beds??'',20),baths:field(v.baths??'',20),area:field(v.area??'',30),description:field(v.description??'',2000),status:v.status,photo:photo(v.photo),published:v.published,links:links.map(l=>({label:field(l?.label,60,true),url:C.safeDestination(l?.url)}))};
 }
-function publicAgent(id,v){return {id,name:v.name,brokerage:v.brokerage,phone:v.phone,email:v.email,website:v.website,photo:v.photo,bio:v.bio};}
-function publicListing(id,v){return {id,agentId:v.agentId,address:v.address,city:v.city,price:v.price,beds:v.beds,baths:v.baths,area:v.area,description:v.description,status:v.status,photo:v.photo,links:v.links};}
+function safePublicURL(v){try{return optionalUrl(v)}catch{return ''}}
+function safePublicPhoto(v){try{return photo(v)}catch{return ''}}
+function publicAgent(id,v){return {id,name:v.name,brokerage:v.brokerage,phone:v.phone,email:v.email,website:safePublicURL(v.website),photo:safePublicPhoto(v.photo),bio:v.bio};}
+function publicListing(id,v){return {id,agentId:v.agentId,address:v.address,city:v.city,price:v.price,beds:v.beds,baths:v.baths,area:v.area,description:v.description,status:v.status,photo:safePublicPhoto(v.photo),links:(Array.isArray(v.links)?v.links:[]).filter(l=>l&&typeof l.label==='string').map(l=>({label:l.label.slice(0,60),url:safePublicURL(l.url)})).filter(l=>l.url).slice(0,5)};}
 function campaignTarget(d){const kind=d.destinationKind||'url';if(!['url','property','agent'].includes(kind))throw err(400,'Invalid QR destination type.');
  if(kind==='url')return {destinationKind:kind,destination:C.safeDestination(d.destination),targetId:''};
  if(!C.validId(d.targetId))throw err(400,'Choose a published destination.');

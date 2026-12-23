@@ -11,7 +11,7 @@ const price=defineString('STRIPE_TEST_PRO_PRICE_ID');
 const opt={region:'us-central1',maxInstances:2,timeoutSeconds:45,memory:'256MiB'};
 const origin='https://realtymetriq.com';
 function stripe(){const k=key.value();if(!/^(sk|rk)_test_/.test(k))throw C.error(503,'Stripe sandbox not configured.');return new Stripe(k,{maxNetworkRetries:2});}
-async function identity(req){try{const h=req.get('Authorization')||'';if(!h.startsWith('Bearer '))throw Error();const t=await getAuth().verifyIdToken(h.slice(7),true);if(!t.email_verified)throw Error();return t;}catch{throw C.error(401,'Sign in with a verified email.');}}
+async function identity(req){try{const h=req.get('Authorization')||'';if(!h.startsWith('Bearer ')||h.length>8192)throw Error();const t=await getAuth().verifyIdToken(h.slice(7),true);if(!t.email_verified)throw Error();return t;}catch{throw C.error(401,'Sign in with a verified email.');}}
 async function customer(s,t){
  const db=getFirestore(),ref=db.doc('accountBilling/'+t.uid),doc=await ref.get();if(doc.exists&&doc.data().customer)return doc.data().customer;
  const c=await s.customers.create({email:t.email,metadata:{firebase_uid:t.uid}},{idempotencyKey:'rm-test-customer-'+t.uid});
@@ -21,9 +21,9 @@ async function customer(s,t){
 async function subscriptions(s,id){const result=await s.subscriptions.list({customer:id,status:'all',limit:100});if(result.has_more)throw C.error(409,'Billing history requires support.');return result.data;}
 function qualified(sub,p){return sub.status==='active'&&sub.items.data.some(i=>i.price.id===p&&Number(i.current_period_end||sub.current_period_end)*1000>Date.now());}
 exports.billingApi=onRequest({...opt,secrets:[key]},async(req,res)=>{
- res.set('Cache-Control','no-store');try{
+ res.set('Cache-Control','private, no-store');res.set('X-Content-Type-Options','nosniff');try{
  if(req.method!=='POST')return res.status(405).json({error:'Method not allowed.'});
- const t=await identity(req),s=stripe(),id=await customer(s,t),path=req.path.replace(/^\/api\/studio\/billing/,'');
+ const path=req.path.replace(/^\/api\/studio\/billing/,'');if(!['/portal','/checkout'].includes(path))return res.status(404).json({error:'Not found.'});const t=await identity(req),s=stripe(),id=await customer(s,t);
  if(path==='/portal'){const r=await s.billingPortal.sessions.create({customer:id,return_url:origin+'/#app/billing'});return res.json({url:r.url});}
  if(path!=='/checkout')return res.status(404).json({error:'Not found.'});
  const p=price.value();if(!/^price_/.test(p))throw C.error(503,'Stripe sandbox price not configured.');
