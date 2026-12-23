@@ -11,7 +11,9 @@ test('filters intersect across listing, campaign and product',()=>{
 });
 test('custom-domain routing uses the trusted Firebase functions and never caches API/QR responses',async()=>{
  const {readFile}=await import('node:fs/promises');const config=JSON.parse(await readFile(new URL('../vercel.json',import.meta.url),'utf8'));
- for(const path of ['api/studio','api/public','r'])assert.equal(config.rewrites.find(r=>r.source==='/'+path+'/:path*').destination,'https://realtymetriq.web.app/'+path+'/:path*');
+ for(const path of ['api/studio','api/public'])assert.equal(config.rewrites.find(r=>r.source==='/'+path+'/:path*').destination,'https://realtymetriq.web.app/'+path+'/:path*');
+ assert.equal(config.rewrites.find(r=>r.source==='/r/:path*').destination,'https://us-central1-realtymetriq.cloudfunctions.net/qrRedirect/branded/r/:path*');
+ assert.equal(config.rewrites[0].destination,'https://us-central1-realtymetriq.cloudfunctions.net/publicPages/api/public/visit');
  for(const path of ['/api/:path*','/r/:path*'])assert.equal(config.headers.find(h=>h.source===path).headers.find(h=>h.key==='Vercel-CDN-Cache-Control').value,'no-store');
 });
 test('new branded QR URLs recognize legacy Firebase URLs without confusing unrelated sites',async()=>{

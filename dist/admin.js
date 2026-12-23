@@ -1,6 +1,7 @@
 'use strict';
 const el=id=>document.getElementById(id);
 const views={
+ visitors:{title:'Website visitors',icon:'◉',desc:'Estimated daily browsers and public page views. Counts are approximate, not people or leads.'},
  overview:{title:'Overview',icon:'▦',desc:'A snapshot of platform activity and operational health.'},
  users:{title:'Users',icon:'◎',desc:'Observed authenticated accounts, verification and last activity.'},
  orders:{title:'Orders',icon:'▤',desc:'Confirmed print orders, revenue, production costs and delivery status.'},
@@ -10,9 +11,10 @@ const views={
  api:{title:'API usage',icon:'⌁',desc:'Browser API samples and trusted server/provider usage reports.'}
 };
 const sources={
+ visitors:{time:'at',fields:[['Day (UTC)','day'],['Page views','pageViews'],['Estimated daily visitors','estimatedDailyVisitors'],['Repeat views','repeatViews'],['Home views','homeViews'],['Property views','propertyViews'],['Agent views','agentViews']]},
  users:{collection:'userActivity',time:'lastSeen',fields:[['Account ID','id'],['Email verified','verified'],['First seen','firstSeen'],['Last seen','lastSeen']]},
  orders:{collection:'adminOrders',time:'at',fields:[['Order ID','id'],['Product','product'],['Quantity','quantity'],['Status','status'],['Revenue (USD)','revenueUsd'],['Cost (USD)','costUsd'],['Created','at']]},
- qr:{collection:'adminQrDaily',time:'at',fields:[['Campaign','campaign'],['Product / variant','product'],['Scans','scans'],['Page views','pageViews'],['Contact downloads','contactDownloads'],['Property saves','propertySaves'],['Listing clicks','listingClicks'],['Call clicks','callClicks'],['Text clicks','textClicks'],['Email clicks','emailClicks'],['Date','at']]},
+ qr:{collection:'adminQrDaily',time:'at',fields:[['Campaign','campaign'],['Product / variant','product'],['Scans','scans'],['Measured scans','measuredScans'],['Est. daily visitors','estimatedDailyVisitors'],['Repeat scans','repeatScans'],['Page views','pageViews'],['Contact downloads','contactDownloads'],['Property saves','propertySaves'],['Listing clicks','listingClicks'],['Call clicks','callClicks'],['Text clicks','textClicks'],['Email clicks','emailClicks'],['Date','at']]},
  clientErrors:{collection:'clientErrors',time:'at',fields:[['Account ID','id'],['Category','kind'],['Last occurrence','at']]},
  errors:{collection:'adminServerErrors',time:'at',fields:[['Service','service'],['Code','code'],['Severity','severity'],['Count','count'],['Date','at']]},
  clientApi:{collection:'clientApiSamples',time:'at',fields:[['Account ID','id'],['Operation','operation'],['Success','ok'],['Latency (ms)','latencyMs'],['Observed','at']]},
@@ -64,6 +66,7 @@ async function refresh(){
   if(!await checkAccess())return;
   const {fs,db,auth}=authDb, uid=session;
   const result=await Promise.allSettled(Object.entries(sources).map(async ([key,s])=>{
+   if(key==='visitors'){const v=await studioApi('/admin-visitors','GET',undefined,uid);return [key,v.items.map(r=>({...r,at:new Date(r.at)}))];}
    const q=fs.query(fs.collection(db,s.collection),fs.orderBy(s.time,'desc'),fs.limit(250));
    const snap=await fs.getDocsFromServer(q);
    return [key,snap.docs.map(d=>{
@@ -102,7 +105,7 @@ function displayKeys(){
  if(view==='api')return ['clientApi','api'];
  return [view];
 }
-const sourceTitles={users:'Observed accounts',orders:'Confirmed orders',qr:'Campaign scan reports',clientErrors:'Latest browser diagnostics',errors:'Server error reports',clientApi:'Latest browser API samples',api:'Server/provider API usage'};
+const sourceTitles={visitors:'Daily public visitor reports',users:'Observed accounts',orders:'Confirmed orders',qr:'Campaign scan reports',clientErrors:'Latest browser diagnostics',errors:'Server error reports',clientApi:'Latest browser API samples',api:'Server/provider API usage'};
 function filtered(k){
  const term=el('search').value.trim().toLowerCase();
  return currentRows(k).filter(r=>!term||pretty(k,r).join(' ').toLowerCase().includes(term));
@@ -128,7 +131,7 @@ function renderOverview(){
  for(let i=0;i<14;i++){const col=node('div','barcol'),bar=node('div','bar');bar.style.height=Math.max(1,counts[i]/max*100)+'%';bar.title=days[i].toLocaleDateString()+': '+counts[i]+' accounts';bar.setAttribute('aria-label',bar.title);col.append(bar);chart.append(col);}
  const labels=node('div','chart-labels');labels.append(node('span','',days[0].toLocaleDateString()),node('span','','Today'));left.append(chart,labels);
  const right=node('section','panel');right.append(node('h2','','Data sources'),node('p','muted','Integration and reporting coverage'));
- for(const [label,status,live] of [['Firebase account activity','Instrumented',true],['Browser diagnostics','Sampled',true],['Print vendor / Stripe','Not connected',false],['Public QR redirects','Not connected',false],['Server API usage','Not connected',false]]){
+ for(const [label,status,live] of [['Firebase account activity','Instrumented',true],['Browser diagnostics','Sampled',true],['Print vendor / Stripe','Not connected',false],['Public QR redirects','Deployed',true],['Server API usage','Not connected',false]]){
   const r=node('div','integration');r.append(node('span','',label),node('span','tag'+(live?' live':''),status));right.append(r);
  }
  area.append(left,right);
@@ -144,7 +147,8 @@ function render(){
  el('range').hidden=isSupplier;el('export').hidden=isSupplier;
  if(isSupplier){el('overviewPanels').hidden=true;el('notice').classList.remove('error');el('notice').textContent='Supplier planning only · No live ordering or charges · Costs are indicative until confirmed.';renderSupplierPanel();return;}
  const specs={
- overview:[['Observed users',available('users',u.length),'Active in selected period, not all Auth users'],['Confirmed orders',available('orders',o.length),'Trusted order reports only'],['QR scans',noRecords('qr',total(q,'scans')),'Trusted public scan reports'],['Browser error reports',available('clientErrors',ce.length),'Latest report per verified account']],
+ visitors:[['Est. daily visitors',noRecords('visitors',total(currentRows('visitors'),'estimatedDailyVisitors')),'Sum of daily browser estimates; not distinct people'],['Public page views',noRecords('visitors',total(currentRows('visitors'),'pageViews')),'Public site, agent and property pages'],['Repeat views',noRecords('visitors',total(currentRows('visitors'),'repeatViews')),'Repeat on the same UTC day'],['Days with data',available('visitors',currentRows('visitors').length),'No retroactive estimates']],
+ overview:[['Est. daily visitors',noRecords('visitors',total(currentRows('visitors'),'estimatedDailyVisitors')),'Public browser estimates summed by day'],['Observed users',available('users',u.length),'Active in selected period, not all Auth users'],['Confirmed orders',available('orders',o.length),'Trusted order reports only'],['QR scans',noRecords('qr',total(q,'scans')),'Trusted public scan reports'],['Browser error reports',available('clientErrors',ce.length),'Latest report per verified account']],
  users:[['Observed accounts',available('users',u.length),'Last-seen date in period'],['Verified observed',available('users',u.filter(r=>r.verified).length),'Verification status at last visit'],['First seen in period',available('users',u.filter(r=>!Number(el('range').value)||time(r.firstSeen)>=Date.now()-Number(el('range').value)*86400000).length),'First observed, not total signups'],['Firebase user directory','Open console','Authoritative account list in Firebase Auth']],
  orders:[['Confirmed orders',available('orders',o.length),'No demo orders included'],['Revenue',noRecords('orders',money(revenue)),'Reported USD'],['Production cost',noRecords('orders',money(cost)),'Reported vendor cost'],['Gross profit',noRecords('orders',money(revenue-cost)),'Before other expenses']],
  qr:[['Total scans',noRecords('qr',total(q,'scans')),'Trusted redirect reports'],['Contact downloads',noRecords('qr',total(q,'contactDownloads')),'vCard download requests'],['Campaigns observed',noRecords('qr',new Set(q.map(r=>r.campaign)).size),'Distinct campaign labels'],['Page views',noRecords('qr',total(q,'pageViews')),'Reported page load events']],

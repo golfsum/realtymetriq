@@ -8,7 +8,7 @@
   const scans=total('scans'),pageViews=total('pageViews');
   const devices=KEYS.map(k=>({key:k,label:NAMES[k],count:total(k)}));
   const actions=['contactDownloads','propertySaves','listingClicks','callClicks','textClicks','emailClicks'].map(key=>({key,count:total(key)}));
-  return {scans,pageViews,devices,actions,enabled:items.filter(c=>c.enabled).length,
+  return {scans,pageViews,measuredScans:total("measuredScans"),estimatedDailyVisitors:total("estimatedDailyVisitors"),repeatScans:total("repeatScans"),devices,actions,enabled:items.filter(c=>c.enabled).length,
    days:days.map(day=>({day,scans:items.reduce((s,c)=>s+number(c.daily.find(d=>d.day===day)?.scans),0),pageViews:items.reduce((s,c)=>s+number(c.daily.find(d=>d.day===day)?.pageViews),0)})),
    campaignRanks:items.map(c=>({id:c.id,name:c.name,variant:c.variant||'',product:c.product,scans:sum(c,'scans')})).sort((a,b)=>b.scans-a.scans||a.name.localeCompare(b.name))};
  }

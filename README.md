@@ -1,3 +1,7 @@
+## Native visitor measurement (staged until Firebase backend deployment)
+
+Deploy updated Firebase functions first; verify the /branded/r route rejects an unknown QR with the expected message and that invalid website visits return 400, then release the Vercel routes. The custom-domain QR redirect and visitor POST are routed directly to Cloud Functions because classic Firebase Hosting strips non-session cookies. Older Firebase QR URLs continue counting redirects without daily visitor estimates. Website totals are separate from campaign totals and only count successful public agent/property page loads and the public homepage. Daily cookies contain only a UTC date, not a user identifier; no IPs, precise locations or fingerprints are written to analytics records. Opt-out signals suppress tracking. Estimates may overcount devices that clear or reject cookies; sums are browser/campaign-days, not distinct people. Public counters are capped per day; bots or spoofed requests can still distort estimates. No Stripe or vendor changes.
+
 ## Current deployment architecture
 
 RealtyMetriq.com is hosted on Vercel with same-origin, non-cached rewrites for /api/studio/, /api/public/, and /r/ to the existing Firebase Hosting project. Firebase remains the trusted authentication, database, and functions backend; existing printed Firebase QR links still work, and new links use the custom domain. The dashboard uses real daily scan, device and engagement aggregates, not unique people or location estimates. Stripe and 4over are intentionally disabled until setup and testing.

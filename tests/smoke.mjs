@@ -96,10 +96,10 @@ test('admin surface gates data behind verified Firebase allowlist; supports all 
   r("authDb={auth:{currentUser:{uid:'admin', email:'admin@example.invalid',emailVerified:true}},fs:{doc:()=>({}),getDocFromServer:async()=>({exists:()=>true,data:()=>({enabled:true})})},db:{}}");
   assert.equal(await r('checkAccess()'),true);
   assert.equal(get('dashboard').hidden,false);
-  for(const key of ['overview','users','orders','qr','errors','api']){
+  for(const key of ['overview','visitors','users','orders','qr','errors','api']){
     r("selectView("+JSON.stringify(key)+")");
     assert.ok(get('pageTitle').textContent.length>0);
-    assert.equal(get('metrics').children.length,4);
+    assert.equal(get('metrics').children.length,key==='overview'?5:4);
     assert.ok(get('tableWrap').children.length>0);
   }
   r('showGate()');assert.equal(get('dashboard').hidden,true);

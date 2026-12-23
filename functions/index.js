@@ -3,7 +3,7 @@ const {onRequest}=require('firebase-functions/v2/https');
 const {initializeApp}=require('firebase-admin/app');
 const {getAuth}=require('firebase-admin/auth');
 const {getFirestore,FieldValue}=require('firebase-admin/firestore');
-const C=require('./core');
+const C=require('./core'),V=require('./visitors');
 initializeApp();const db=getFirestore();
 const opt={region:'us-central1',maxInstances:2,timeoutSeconds:30,memory:'256MiB'};
 const cap=20000; // cap stored aggregate hits per campaign/day, not visitor requests or billing
@@ -51,11 +51,12 @@ async function writeWorkspace(u,body){
 }
 const campaignRef=id=>db.doc('qrCampaigns/'+id);
 const pages=require('./pages').makePages(db,FieldValue,entitlement);
-exports.publicPages=onRequest(opt,async(req,res)=>{noCache(res);res.set('Referrer-Policy','no-referrer');try{return await pages.publicRoute(req,res);}catch(e){return sendError(res,e);}});
+exports.publicPages=onRequest(opt,async(req,res)=>{noCache(res);res.set('Referrer-Policy','no-referrer');try{if(req.path==='/api/public/visit'){if(!V.validSite(req))throw C.error(400,'Invalid visit.');if(!V.eligible(req))return res.status(204).end();const day=C.day(),mark=V.marker(req,{day,path:'/api/public/visit',name:V.SITE}),ref=db.doc('adminVisitorDaily/'+day);const counted=await db.runTransaction(async tx=>{const snap=await tx.get(ref),data=snap.data()||{};if((data.pageViews||0)>=cap)return false;tx.set(ref,{day,at:new Date(day+'T00:00:00Z'),pageViews:FieldValue.increment(1),estimatedDailyVisitors:FieldValue.increment(mark.repeat?0:1),repeatViews:FieldValue.increment(mark.repeat?1:0),[req.body.page+'Views']:FieldValue.increment(1)},{merge:true});return true;});if(counted)res.set('Set-Cookie',mark.cookie);return res.status(204).end();}return await pages.publicRoute(req,res);}catch(e){return sendError(res,e);}});
 exports.studioApi=onRequest(opt,async(req,res)=>{
  noCache(res);try{
   const token=await identity(req),user=token.uid,path=req.path.replace(/^\/api\/studio/,'').replace(/\/$/,'')||'/';
   if(path==='/pages'||path.startsWith('/pages/')||path==='/saved'){const result=await pages.ownerRoute(user,path,req,res);if(res.headersSent)return result;return res.status(404).json({error:'Not found.'});}
+  if(path==='/admin-visitors'&&req.method==='GET'){if(!await canTest(token))throw C.error(403,'Administrator access required.');const rows=await db.collection('adminVisitorDaily').orderBy('day','desc').limit(90).get();return res.json({items:rows.docs.map(d=>{const v=d.data();return {id:d.id,day:v.day,at:v.at?.toDate().toISOString(),pageViews:v.pageViews,estimatedDailyVisitors:v.estimatedDailyVisitors,repeatViews:v.repeatViews,homeViews:v.homeViews||0,propertyViews:v.propertyViews||0,agentViews:v.agentViews||0};})});}
   if(path==='/workspace'&&req.method==='GET')return res.json(await readWorkspace(user));
   if(path==='/workspace'&&req.method==='PUT')return res.json(await writeWorkspace(user,req.body));
   if(path==='/entitlement'&&req.method==='GET')return res.json({...await access(user),canTest:await canTest(token)});
@@ -95,20 +96,21 @@ exports.studioApi=onRequest(opt,async(req,res)=>{
 exports.qrRedirect=onRequest({...opt,timeoutSeconds:15},async(req,res)=>{
  noCache(res);res.set('Referrer-Policy','no-referrer');
  if(req.method!=='GET'&&req.method!=='HEAD')return res.status(405).send('Method not allowed');
- const id=req.path.match(/^\/r\/([A-Za-z0-9_-]{20,80})\/?$/)?.[1];if(!id)return res.status(404).send('QR code not found');
+ const route=V.qrRoute(req.path),id=route?.id;if(!id)return res.status(404).send('QR code not found');
  try{
   const ref=campaignRef(id),snap=await ref.get();if(!snap.exists||snap.data().enabled!==true)return res.status(404).send('This QR code is unavailable.');
   const campaign=snap.data(),kind=campaign.destinationKind||'url',url=kind==='property'||kind==='agent'?('/'+kind+'.html?id='+encodeURIComponent(campaign.targetId)+'&c='+encodeURIComponent(id)):C.safeDestination(campaign.destination);
   // A cancelled plan does not break printed signs. It pauses measurement.
-  if(req.method==='GET'&&!C.bot(req.get('User-Agent')||'')){
+  if(req.method==='GET'&&V.eligible(req)){
    try{if(await entitlement(campaign.uid)){
-   const day=C.day(),device=C.device(req.get('User-Agent')||''),daily=ref.collection('daily').doc(day);
-   await db.runTransaction(async tx=>{
+   const day=C.day(),device=C.device(req.get('User-Agent')||''),daily=ref.collection('daily').doc(day),mark=route.branded?V.marker(req,{day,path:'/r/'+id}):null;
+   const counted=await db.runTransaction(async tx=>{
     const current=await tx.get(daily),data=current.data()||{};
-    if((data.scans||0)>=cap)return;
-    tx.set(daily,{day,scans:FieldValue.increment(1),[device]:FieldValue.increment(1)},{merge:true});
-    tx.set(db.doc('adminQrDaily/'+id+'_'+day),{at:new Date(day+'T00:00:00Z'),campaign:campaign.name,product:campaign.product+' / '+campaign.variant,scans:FieldValue.increment(1)},{merge:true});
-   });}}catch{console.error('qr-count-failed');}
+    if((data.scans||0)>=cap)return false;
+    const measure=mark?{measuredScans:FieldValue.increment(1),estimatedDailyVisitors:FieldValue.increment(mark.repeat?0:1),repeatScans:FieldValue.increment(mark.repeat?1:0)}:{};
+    tx.set(daily,{day,scans:FieldValue.increment(1),[device]:FieldValue.increment(1),...measure},{merge:true});
+    tx.set(db.doc('adminQrDaily/'+id+'_'+day),{at:new Date(day+'T00:00:00Z'),campaign:campaign.name,product:campaign.product+' / '+campaign.variant,scans:FieldValue.increment(1),...measure},{merge:true});return true;
+   });if(counted&&mark)res.set('Set-Cookie',mark.cookie);}}catch{console.error('qr-count-failed');}
   }
   return res.redirect(302,url);
  }catch{console.error('qr-redirect-failed');return res.status(503).send('QR service temporarily unavailable.');}
