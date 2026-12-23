@@ -1,0 +1,197 @@
+/* Responsive UI refinements — keep desktop proportions and adapt actual controls. */
+.mobile-nav-actions,.mobile-design-switch,.workspace-scrim,.drawer-close{display:none}
+.interest-layout.wrap{padding:56px 40px;min-width:0}
+.interest-intro{min-width:0}
+.interest-intro p{max-width:460px;color:var(--muted);margin:12px 0 16px}
+.interest-explore{display:inline-flex;color:#386b50;font-weight:650;text-decoration:underline;text-underline-offset:4px}
+.interest-form h2{font-size:28px;line-height:1.2;margin-bottom:16px;letter-spacing:-.025em}
+.interest-auth{background:#f2f6f1;border:1px solid #dfe9df;border-radius:10px;padding:14px;margin-bottom:18px}
+.interest-auth p{font-size:14px;margin:0 0 10px;line-height:1.45}
+.interest-form{min-width:0}
+.interest-form label{font-size:14px;margin-top:13px}
+.interest-form input,.interest-form select,.interest-form textarea{font-size:16px;color:var(--ink);min-width:0}
+.interest-form input[readonly]{background:#f4f6f5;color:#62746a}
+.interest-form .privacy-note{margin:14px 0;line-height:1.5;font-size:13px}
+.interest-form #submitInquiry{width:100%;min-height:46px}
+.interest-form #submitInquiry:disabled{opacity:.5;cursor:not-allowed}
+.interest-form #submitStatus:empty{display:none}
+.interest-form #submitStatus:not(:empty){margin-top:12px;overflow-wrap:anywhere}
+.interest-page .webheader{position:relative}
+@media(max-width:900px){
+  .site-page .webheader{height:auto;min-height:65px;position:relative}
+  .site-page .desktop-nav-actions{display:none}
+  .mobile-nav-actions{display:flex;align-items:center;gap:10px;min-width:0}
+  .mobile-nav-actions>.btn{white-space:nowrap;font-size:14px;padding:10px 12px;min-height:44px}
+  .mobile-site-menu{position:relative}
+  .mobile-site-menu summary{display:grid;place-items:center;width:44px;height:44px;border:1px solid #cbd7cf;border-radius:9px;background:white;font-size:22px;line-height:1;cursor:pointer;list-style:none}
+  .mobile-site-menu summary::-webkit-details-marker{display:none}
+  .mobile-site-menu nav{position:absolute;right:0;top:51px;width:min(230px,calc(100vw - 36px));background:white;border:1px solid #dfe7df;box-shadow:0 14px 35px #152b3b22;border-radius:12px;padding:6px;display:grid;z-index:25}
+  .mobile-site-menu nav a,.mobile-site-menu nav button{background:white;text-align:left;color:var(--ink);display:block;font-size:15px;font-weight:650;padding:12px;border-radius:7px;min-height:44px}
+  .mobile-site-menu nav a:hover,.mobile-site-menu nav button:hover{background:#f2f7ef}
+  .site-page .appsidebar{width:min(300px,85vw);max-width:100%;padding:15px;z-index:24;height:100dvh}
+  .site-page .navopen .appsidebar,body.navopen .appsidebar{transform:translateX(0)}
+  body.navopen .workspace-scrim{display:block;position:fixed;inset:0;z-index:23;background:#10243870}
+  .drawer-close{display:grid;place-items:center;align-self:flex-end;width:44px;height:44px;border-radius:9px;background:#eff3ef;color:var(--ink);font-size:24px;line-height:1;flex:none}
+  body.navopen{overflow:hidden}
+  .sidenav{min-height:44px}
+  .mobilemenu{min-width:44px;min-height:44px;align-items:center;justify-content:center}
+  .appbar{height:auto;min-height:63px;padding-block:8px}
+  .appbar>div,.appbar>.actions{min-width:0}
+}
+@media(max-width:760px){
+  .interest-page{background:#f5f7f4}
+  .interest-layout.wrap{padding:26px 18px 36px;gap:20px;grid-template-columns:minmax(0,1fr)}
+  .interest-intro .eyebrow{font-size:11px;margin:0 0 8px;letter-spacing:.1em}
+  .interest-intro h1{font-size:clamp(28px,7vw,36px);letter-spacing:-.04em;margin:0 0 10px}
+  .interest-intro p{font-size:15px;line-height:1.5;margin:0 0 10px}
+  .interest-explore{font-size:13px;min-height:30px;align-items:center}
+  .interest-page .webheader{height:64px}
+  .interest-page .webheader .brandlogo{width:115px;height:58px}
+  .interest-page .webheader .btn{font-size:13px;min-height:44px;padding:10px 12px;white-space:nowrap}
+  .interest-form{padding:20px;border-radius:14px;box-shadow:0 6px 20px #18374a08}
+  .interest-form h2{font-size:24px;margin-bottom:12px}
+  .interest-auth{padding:12px;margin-bottom:14px}
+  .interest-auth #accountButton{width:100%;min-height:44px;font-size:14px;padding:10px}
+  .interest-form label{font-size:14px;margin-top:12px}
+  .interest-form input,.interest-form select,.interest-form textarea{font-size:16px;padding:10px 11px;min-height:44px;border-radius:8px}
+  .interest-form textarea{min-height:88px;resize:vertical}
+  .interest-page footer{padding:20px 0}
+  .interest-page footer .wrap{gap:6px}
+  input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]),select,textarea{font-size:16px!important;max-width:100%;min-width:0}
+  .fields label,.fields>*,.appheading>*,.panelhead>*,.previewheading>*,.sectionhead>*,.productbottom>*{min-width:0}
+  .fields input,.fields select,.fields textarea,.account-dialog input{min-height:44px}
+  .fields input[type=color]{min-height:44px;max-width:100%}
+  .fields .toggle,.qrchoice label{min-height:44px}
+  .fields .toggle input{width:21px;height:21px}
+  button.btn,a.btn{min-height:44px;text-align:center;line-height:1.25}
+  .actions,.panelhead,.subheading,.productbottom,.previewheading,.orderpanel{flex-wrap:wrap}
+  .actions .btn{padding:10px 12px;font-size:14px}
+  .overlay{padding:0;align-items:stretch;justify-content:stretch}
+  .dialog,.dialog.wide{width:100%;max-width:none;border-radius:0;max-height:100dvh;height:100%;overflow-y:auto;overscroll-behavior:contain}
+  .dialogtop{min-height:58px;height:auto;padding:9px 16px;gap:10px}
+  .dialogtop b{font-size:15px;line-height:1.25;min-width:0}
+  .dialogtop .close{width:44px;height:44px;flex:0 0 44px}
+  .dialogbody{padding:14px 16px calc(24px + env(safe-area-inset-bottom));min-width:0}
+  body:has(.overlay.open){overflow:hidden}
+  .mobile-design-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .mobile-design-switch{display:grid;grid-template-columns:1fr 1fr;padding:4px;gap:4px;background:#e9eee9;border:1px solid #dfe7df;border-radius:10px;position:sticky;top:62px;z-index:4}
+  .mobile-design-switch button{min-height:44px;color:#52655a;background:transparent;border-radius:7px;font-size:14px;font-weight:700}
+  .mobile-design-switch button[aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 4px #152b3b18}
+  .mobile-design-grid[data-mobile-mode=preview]>.mobile-design-edit,.mobile-design-grid[data-mobile-mode=edit]>.mobile-design-preview{display:none}
+  .mobile-design-preview,.mobile-design-edit{min-width:0}
+  .mobile-design-preview .previewheading{font-size:14px}
+  .editorpreview{padding:16px;min-height:250px;overflow:hidden}
+  .customizable{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  .customizable[data-type="Property flyer"]{max-width:min(285px,100%)}
+  .customizable[data-layout=Portrait]{max-width:min(260px,100%)}
+  .customizable[data-layout=Square]{max-width:min(310px,100%)}
+  .customizable #pvlogo,.customizable img{max-width:100%}
+  .tabstrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-bottom:14px}
+  .tabstrip button{min-height:44px;padding:8px 3px;font-size:13px;white-space:normal;line-height:1.2}
+  .colorgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qrchoice{padding:11px}
+  .orderpanel{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:14px}
+  .orderpanel>div{min-width:0}
+  .orderpanel .btn{width:100%;white-space:normal}
+  .orderpanel strong{font-size:23px}
+  .presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .presets .btn{min-height:44px}
+  .review .actions{display:grid;grid-template-columns:1fr}
+  .account-dialog{max-width:calc(100% - 28px);max-height:calc(100dvh - 28px);overflow:auto}
+  .account-dialog .dialogbody{padding:18px}
+  .account-buttons{display:grid;grid-template-columns:1fr}
+  .account-buttons .btn{width:100%;min-height:44px}
+  .pages-shell header,.campaign-shell header{position:relative;height:auto;padding:8px 0;gap:10px;align-items:flex-start}
+  .pages-shell header .brandlogo,.campaign-shell header .brandlogo{width:115px;height:58px}
+  .pages-shell header .pages-actions,.campaign-shell header .actions{width:100%;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:6px}
+  .pages-shell .page-card,.campaign-shell .panel{padding:16px;min-width:0}
+  .pages-shell .page-two,.analytics-grid{grid-template-columns:minmax(0,1fr)}
+  .campaign-shell h1,.pages-shell h1{font-size:30px;line-height:1.15}
+  .campaign-shell .actions label{min-width:0;flex:1 1 140px}
+  .campaign-shell label select{width:100%;min-height:44px}
+  .campaign-shell .panel,.campaign-shell article,.campaign-shell main{min-width:0}
+  .ship-header{height:auto;position:relative;flex-wrap:wrap}
+  .ship-header nav{flex-wrap:wrap;min-width:0}
+  .ship-header nav a{min-height:44px;display:inline-flex;align-items:center}
+  .ship-main #authGate{padding:18px;margin:20px auto}
+  .ship-filters label{min-width:0!important;flex:1 1 100%}
+  #shipDialog{padding:18px;max-height:calc(100dvh - 24px)}
+  .ship-progress span{overflow-wrap:anywhere}
+  #dashboard main{min-width:0}
+  #dashboard .controls>*{min-height:44px;min-width:0}
+  #dashboard .controls{display:grid;grid-template-columns:1fr 1fr}
+  #dashboard .controls select{grid-column:1/-1}
+  #dashboard .sidebar{height:100dvh;overflow-y:auto}
+  #dashboard .table-wrap{max-width:100%;overscroll-behavior-inline:contain}
+  #dashboard .topbar>div{min-width:0}
+  .gate-card{padding:22px}
+  .gate-card button,.gate-actions button{min-height:44px}
+}
+@media(max-width:580px){
+  .site-page .webheader .brandlogo{width:104px;height:58px}
+  .site-page .webheader .wrap{padding-inline:14px}
+  .demo-notice{font-size:11px;padding:6px 12px;line-height:1.35}
+  .hero h1{font-size:clamp(34px,9vw,44px);line-height:1.07}
+  .heroin{min-height:0;padding-top:28px;padding-bottom:25px;gap:20px}
+  .hero p{font-size:16px;line-height:1.5;margin:15px 0 20px}
+  .hero .eyebrow{font-size:11px;margin-bottom:10px}
+  .hero .actions{display:grid;grid-template-columns:1fr}
+  .hero .actions>*{width:100%}
+  .heropic{min-height:0;aspect-ratio:4/3}
+  .hero-note{bottom:10px;left:10px;padding:8px 10px}
+  .section{padding:36px 0}
+  .sectionhead{margin-bottom:20px;gap:12px}
+  .sectionhead h2{font-size:29px;line-height:1.14}
+  .sectionhead p{font-size:15px;line-height:1.5}
+  .sectionhead>.actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+  .filterbar{gap:7px;margin-bottom:15px}
+  .filterbar .filter{padding:9px 10px;min-height:44px;font-size:13px;line-height:1.25}
+  .templategrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .templatevisual{height:166px;padding:8px;min-width:0}
+  .template-art{min-width:0}
+  .template-art.signart .mini-contact{gap:3px}
+  .template-art.signart .signagent strong{font-size:clamp(7px,2.1vw,10px)}
+  .template-art.signart .miniqrwrap canvas{width:20px;height:20px}
+  .template-art.business{padding:8px}
+  .templateinfo{padding:10px}
+  .templateinfo b{font-size:13px;line-height:1.3}
+  .templateinfo small{font-size:12px}
+  .templateinfo .btn{font-size:13px;min-height:44px}
+  .appbar{padding:8px 12px;gap:8px;flex-wrap:wrap}
+  .appbar>div:first-child>span{font-size:13px;white-space:normal;line-height:1.2}
+  .appbar>.actions .btn{font-size:12px;padding:9px}
+  .appbar .mobilemenu{margin-right:6px}
+  .appcontent{padding:14px}
+  .appheading .actions{width:100%}
+  .appheading .actions .btn{flex:1}
+  .previewMain{padding:12px}
+  .previewMain .statcard{padding:10px}
+  .previewMain .statcard strong{font-size:24px}
+  .stats{gap:8px}
+  .statcard>div{overflow-wrap:anywhere}
+  .analyticsHome{padding:10px;min-width:0}
+  .analysisgrid{min-width:0}
+  .compare-row{grid-template-columns:minmax(0,1fr) minmax(35px,65px) 35px;gap:6px;font-size:12px}
+  .compare-row b,.compare-row small{overflow-wrap:anywhere}
+  .plan{padding:20px;gap:12px}
+  .plan .launch-price{letter-spacing:-.5px}
+  .footerrow{gap:10px}
+  footer .wrap{gap:10px}
+}
+@media(max-width:360px){
+  .interest-layout.wrap{padding-inline:14px}
+  .interest-form{padding:16px}
+  .mobile-nav-actions{gap:6px}
+  .mobile-nav-actions>.btn{font-size:12px;padding-inline:10px}
+  .site-page .appbar>div:first-child>span{max-width:105px}
+  .site-page .appbar>.actions .btn{font-size:11px;padding-inline:7px}
+  .templategrid{grid-template-columns:minmax(0,1fr)}
+  .templatevisual{height:200px}
+  .sectionhead>.actions{grid-template-columns:1fr}
+  .miniheadshot{max-height:55px}
+  .supplier-inputs{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+
+/* Long status messages and QR URLs must wrap even when a service is unavailable. */
+.campaign-shell #status,.campaign-shell [role=status],.campaign-shell #qrLink,.pages-shell [role=status]{overflow-wrap:anywhere}
