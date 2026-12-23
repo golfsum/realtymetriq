@@ -36,7 +36,7 @@ test('QR library, no simulated analytics or locally unlocked plan, and studio ro
     window:{addEventListener(){},scrollTo(){}},
     location:{hash:'',origin:'https://realtymetriq.com',pathname:'/'}
   });
-  for(const f of ['qr.js','data.js','editor.js','upload.js','workspace-cloud.js','app.js'])vm.runInContext(await source(f),c);
+  for(const f of ['qr.js','data.js','editor.js','artwork.js','artwork-ui.js','upload.js','workspace-cloud.js','listing-kit.js','app.js'])vm.runInContext(await source(f),c);
   const run=s=>vm.runInContext(s,c);
   c.RealtyMetriqQR=c.window.RealtyMetriqQR;
   assert.ok(run("RealtyMetriqQR.create('https://realtymetriq.com',{errorCorrectionLevel:'M'}).modules.size")>=21);

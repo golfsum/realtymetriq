@@ -13,6 +13,17 @@
    campaignRanks:items.map(c=>({id:c.id,name:c.name,variant:c.variant||'',product:c.product,scans:sum(c,'scans')})).sort((a,b)=>b.scans-a.scans||a.name.localeCompare(b.name))};
  }
  function filter(items,{product='',listing='',campaign=''}={}){return items.filter(c=>(!product||c.product===product)&&(!listing||c.listing===listing)&&(!campaign||c.id===campaign));}
- const api={summary,filter,sum,number};
+ // Compare measured activity, never infer unique visitors or conversions.
+ function comparisons(items,group='product'){
+  const key=['product','listing','placement','variant'].includes(group)?group:'product', buckets=new Map();
+  for(const c of items){
+   const label=String(c[key]||'Unspecified'),row=buckets.get(label)||{label,campaigns:0,scans:0,measuredPageScans:0,pageViews:0,actions:0};
+   row.campaigns++;row.scans+=sum(c,'scans');
+   if(c.destinationKind==='property'||c.destinationKind==='agent'){row.measuredPageScans+=sum(c,'scans');row.pageViews+=sum(c,'pageViews');row.actions+=['contactDownloads','propertySaves','listingClicks','callClicks','textClicks','emailClicks'].reduce((n,k)=>n+sum(c,k),0)}
+   buckets.set(label,row);
+  }
+  return Array.from(buckets.values()).map(r=>({...r,actionsPer100:r.measuredPageScans?Math.round(r.actions/r.measuredPageScans*1000)/10:null})).sort((a,b)=>b.scans-a.scans||a.label.localeCompare(b.label));
+ }
+ const api={summary,filter,sum,number,comparisons};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CampaignModel=api;
 })(typeof window!=='undefined'?window:globalThis);

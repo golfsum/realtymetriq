@@ -22,3 +22,8 @@ test('new branded QR URLs recognize legacy Firebase URLs without confusing unrel
  assert.equal(check.valid(check.make(id)),true);assert.equal(check.valid('https://realtymetriq.web.app/r/'+id),true);
  assert.equal(check.valid('https://evil.example/r/'+id),false);assert.equal(check.valid('https://realtymetriq.com/r/short'),false);
 });
+
+test('group comparison uses only observable buyer actions and preserves external link scans',()=>{
+ const rows=M.comparisons([{product:'Yard sign',destinationKind:'url',daily:[{scans:20}]},{product:'Yard sign',destinationKind:'property',daily:[{scans:10,pageViews:9,contactDownloads:3,listingClicks:2}]},{product:'Flyer',destinationKind:'url',daily:[{scans:3}]}],'product');
+ assert.equal(rows[0].scans,30);assert.equal(rows[0].measuredPageScans,10);assert.equal(rows[0].actionsPer100,50);assert.equal(rows[1].actionsPer100,null);
+});

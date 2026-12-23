@@ -13,8 +13,19 @@ function bars(id,rows,maximum,empty,percent=false){
  if(!rows.length||!maximum){container.append(node('p',empty));return;}
  for(const row of rows){const item=node('div');item.className='metric-bar';const label=node('span',row.label),value=node('strong',row.count.toLocaleString()+(percent?' · '+Math.round(row.count/maximum*100)+'%':'')),track=node('div'),fill=node('div');track.className='metric-bar-track';fill.className='metric-bar-fill';fill.style.width=Math.min(100,row.count/maximum*100)+'%';track.append(fill);item.append(label,value,track);container.append(item);}
 }
+function renderComparison(list){
+ const rows=CampaignModel.comparisons(list,el('compareBy').value),container=el('comparisonRows'),max=Math.max(1,...rows.map(r=>r.scans));container.replaceChildren();
+ if(!rows.length){container.append(node('p','No campaigns in the current filters.'));return;}
+ for(const r of rows){
+  const card=node('div');card.className='comparison-card';const head=node('div');head.className='comparison-card-head';head.append(node('b',r.label),node('strong',r.scans.toLocaleString()+' scans'));const track=node('div');track.className='metric-bar-track';const fill=node('div');fill.className='metric-bar-fill';fill.style.width=(r.scans/max*100)+'%';track.append(fill);
+  const details=node('div');details.className='comparison-details';
+  for(const [name,value] of [['Campaigns',r.campaigns],['Tracked page views',r.measuredPageScans?r.pageViews:'—'],['Buyer actions',r.measuredPageScans?r.actions:'—'],['Actions / 100 scans',r.actionsPer100===null?'—':r.actionsPer100.toFixed(1)]]){const metric=node('span');metric.append(node('small',name),node('b',String(value)));details.append(metric)}
+  card.append(head,track,details);container.append(card);
+ }
+}
 function render(){
  const list=filtered(),range=Number(el('days').value),days=Array.from({length:range},(_,i)=>new Date(Date.now()-(range-1-i)*86400000).toISOString().slice(0,10)),m=CampaignModel.summary(list,days),total=m.scans;
+ renderComparison(list);
  const actions=m.actions.reduce((a,x)=>a+x.count,0),top=[...m.devices].sort((a,b)=>b.count-a.count)[0];
  el('stats').replaceChildren(...[['Total scans',total.toLocaleString()],['Page views',m.pageViews.toLocaleString()],['Buyer actions',actions.toLocaleString()],['Active campaigns',m.enabled+' / '+list.length]].map(([k,v])=>{let n=node('article');n.className='statcard';n.append(node('span',k),node('strong',v));return n;}));
  const max=Math.max(1,...m.days.flatMap(d=>[d.scans,d.pageViews])),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 750 200');svg.setAttribute('role','img');svg.setAttribute('aria-label','Daily scans and page views: '+m.days.map(d=>d.day+' '+d.scans+' scans, '+d.pageViews+' views').join('; '));
@@ -45,5 +56,5 @@ el('png').onclick=()=>{const a=node('a');a.href=el('qrCanvas').toDataURL('image/
 const csvCell=v=>'"'+String(v??'').replace(/^[=+\-@\t\r]/,"'$&").replaceAll('"','""')+'"';
 el('export').onclick=()=>{const rows=[['Campaign','Product','Variant','Listing','Placement','Scans','Page views','Contact downloads','Property saves','Listing clicks','Call clicks','Text clicks','Email clicks'],...filtered().map(c=>[c.name,c.product,c.variant,c.listing,c.placement,count(c),...engagement.map(k=>sum(c,k))])];const url=URL.createObjectURL(new Blob([rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'})),a=node('a');a.href=url;a.download='RealtyMetriq-campaigns.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 el('adminTest').onclick=async()=>{const b=el('adminTest');b.disabled=true;try{await studioApi('/admin-test','POST',{},owner);await load();}catch(e){el('status').textContent=e.message;}finally{b.disabled=false;}};
-el('account').onclick=openAccount;el('refresh').onclick=load;el('days').onchange=load;el('product').onchange=render;el('listingFilter').onchange=render;el('campaignFilter').onchange=render;el('new').onclick=()=>edit(null);el('cancel').onclick=()=>el('editor').hidden=true;
+el('account').onclick=openAccount;el('refresh').onclick=load;el('days').onchange=load;el('product').onchange=render;el('listingFilter').onchange=render;el('campaignFilter').onchange=render;el('compareBy').onchange=()=>renderComparison(filtered());el('new').onclick=()=>edit(null);el('cancel').onclick=()=>el('editor').hidden=true;
 loadAccountAuth().then(({auth,sdk})=>sdk.onAuthStateChanged(auth,load)).catch(load);
