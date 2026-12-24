@@ -20,7 +20,7 @@ const sources={
  clientApi:{collection:'clientApiSamples',time:'at',fields:[['Account ID','id'],['Operation','operation'],['Success','ok'],['Latency (ms)','latencyMs'],['Observed','at']]},
  api:{collection:'adminApiDaily',time:'at',fields:[['Service','service'],['Operation','operation'],['Requests','requests'],['Failures','failures'],['Average ms','avgLatencyMs'],['Cost (USD)','costUsd'],['Date','at']]}
 };
-let session=null,authDb=null,rows={},failures={},view='overview',lastRefresh=null,epoch=0,loading=false;
+let session=null,authDb=null,rows={},failures={},view=Object.hasOwn(views,new URLSearchParams(location.search).get('view'))?new URLSearchParams(location.search).get('view'):'overview',lastRefresh=null,epoch=0,loading=false;
 const n=v=>Number.isFinite(v)?v:0;
 const total=(a,field)=>a.reduce((sum,r)=>sum+n(r[field]),0);
 const money=v=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(v);
@@ -32,7 +32,7 @@ function currentRows(key){
 }
 function showGate(message=''){
  ++epoch; session=null; rows={};failures={};loading=false;lastRefresh=null;
- el('dashboard').hidden=true;el('gate').hidden=false;el('who').textContent='';el('gateStatus').textContent=message;
+ window.AdminNavigation?.close(false);el('dashboard').hidden=true;el('gate').hidden=false;el('who').textContent='';el('gateStatus').textContent=message;
  el('metrics').replaceChildren();el('tableWrap').replaceChildren();el('overviewPanels').replaceChildren();el('supplierPanel').replaceChildren();if(typeof clearSupplierWorkspace==='function')clearSupplierWorkspace();
  const user=authDb?.auth.currentUser;
  el('login').hidden=!!user;el('createAccount').hidden=!!user;el('resetPassword').hidden=!!user;
@@ -54,7 +54,7 @@ async function checkAccess(){
   if(!allowed.exists()||allowed.data().enabled!==true||auth.currentUser?.uid!==user.uid){
    showGate('This account does not have administrator access.');return false;
   }
-  session=user.uid;el('gate').hidden=true;el('dashboard').hidden=false;if(typeof revealLeadInbox==='function')revealLeadInbox();el('who').textContent=user.email;
+  session=user.uid;el('gate').hidden=true;el('dashboard').hidden=false;window.AdminNavigation?.sync();if(typeof revealLeadInbox==='function')revealLeadInbox();el('who').textContent=user.email;
   return true;
  } catch {showGate('Unable to verify administrator access. Check your connection or permissions.');return false;}
 }
@@ -117,7 +117,7 @@ function renderTables(){
    const data=filtered(key);
    if(!data.length){const empty=node('div','empty');empty.append(node('b','',el('search').value?'No matching records':'No records yet'),node('span','',key==='users'||key.startsWith('client')?'Records appear as eligible customers use the signed-in studio.':key==='inquiries'?'Submitted requests appear here.':'Waiting for trusted server integration or the first real event.'));out.append(empty);continue;}
    const t=node('table'),thead=node('thead'),tr=node('tr');for(const [label] of sources[key].fields)tr.append(node('th','',label));thead.append(tr);t.append(thead);
-   const body=node('tbody');for(const row of data){const r=node('tr');for(const value of pretty(key,row))r.append(node('td','',value));body.append(r);}t.append(body);out.append(t);
+   const body=node('tbody');for(const row of data){const r=node('tr');for(const [i,value] of pretty(key,row).entries()){const cell=node('td','',value);cell.dataset.label=sources[key].fields[i][0];r.append(cell);}body.append(r);}t.append(body);out.append(t);
  }
 }
 function renderOverview(){
@@ -161,7 +161,7 @@ function render(){
  const bad=Object.keys(failures).length;el('notice').classList.toggle('error',bad>0);
  el('notice').textContent=(bad?bad+' report sources failed to load. ':'')+'Live Firestore reports • '+(lastRefresh?'Refreshed '+lastRefresh.toLocaleTimeString():'Loading')+' • Client reports are sampled and untrusted; no sample orders or scans.';
 }
-function selectView(key){if(!views[key])return;view=key;el('search').value='';document.querySelector('.sidebar').classList.remove('open');render();}
+function selectView(key){if(!Object.hasOwn(views,key))return;view=key;el('search').value='';window.AdminNavigation?.close(true);render();}
 function csvCell(value){let s=String(value);if(/^[\s\uFEFF]*[=+\-@＝＋－＠\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
 function exportCsv(){
  if(!session)return;
@@ -183,10 +183,11 @@ el('resendVerification').onclick=()=>gateAction(async({auth,sdk})=>{await sdk.se
 async function signOutAdmin(){try{const {auth,sdk}=await init();await sdk.signOut(auth);}finally{showGate('Signed out.');}}
 el('signOut').onclick=signOutAdmin;el('gateSignOut').onclick=signOutAdmin;
 el('refresh').onclick=refresh;el('range').onchange=render;el('search').oninput=renderTables;el('export').onclick=exportCsv;
-el('menu').onclick=()=>document.querySelector('.sidebar').classList.toggle('open');
+
 for(const [key,v] of Object.entries(views)){const b=node('button','nav-button');b.dataset.view=key;b.append(node('span','nav-icon',v.icon),node('span','',v.title));b.onclick=()=>selectView(key);el('navigation').append(b);}
 init().then(async({auth,sdk})=>{
  sdk.onAuthStateChanged(auth,user=>{if(!user)showGate();else if(session&&user.uid!==session)showGate('Account changed. Sign in again.');});
  if(auth.currentUser)await refresh();
 }).catch(()=>showGate('Firebase sign-in is unavailable. Refresh to retry.'));
+
 
