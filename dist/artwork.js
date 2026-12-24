@@ -43,7 +43,7 @@ function makeModel(v,assets={},bleed=.125){
  function logoAt(x,y,sz){if(logo)img('logo',logo,x,y,sz*1.7,sz);else if(v.logo==='sample-mark')move('logo',x,y,'<path d="M '+(-sz/2)+' '+(sz/6)+' L 0 '+(-sz/3)+' L '+(sz/2)+' '+(sz/6)+' M '+(-sz/5)+' '+(sz/8)+' V '+(sz/3)+' H '+(sz/5)+' V '+(sz/8)+'" fill="none" stroke="'+fg+'" stroke-width="'+(sz/12)+'" stroke-linejoin="round"/>')}
  function qrAt(x,y,sz){
   if(!hasQR)return;
-  try{const q=root.RealtyMetriqQR.create(v.url,{errorCorrectionLevel:'M'}).modules,n=q.size,step=sz/(n+8);let path='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.get(r,c))path+='M'+(c+4)+' '+(r+4)+'h1v1h-1z';
+  try{const q=root.RealtyMetriqQR.create(v.url,{errorCorrectionLevel:'M'}).modules,n=q.size,step=sz/(n+8);const moduleMm=step/dim.unit*25.4*(a.qr?.s||1);if(moduleMm<.4)warn.push('QR modules are smaller than 0.4 mm; increase the QR size or shorten its destination. Test a physical proof at the intended viewing distance.');let path='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.get(r,c))path+='M'+(c+4)+' '+(r+4)+'h1v1h-1z';
    move('qr',x,y,'<rect x="'+(-sz/2)+'" y="'+(-sz/2)+'" width="'+sz+'" height="'+(sz+(v.qrlabel?sz*.20:0))+'" fill="#fff"/><g transform="translate('+(-sz/2)+' '+(-sz/2)+') scale('+step+')"><path d="'+path+'" fill="#14252b" shape-rendering="crispEdges"/></g>'+(v.qrlabel?'<text x="0" y="'+(sz*.62)+'" font-family="Arial,sans-serif" font-size="'+Math.min(sz*.085,sz*1.65/Math.max(1,v.qrlabel.length))+'" text-anchor="middle" fill="#14252b">'+xml(v.qrlabel)+'</text>':''));
   }catch{warn.push('QR destination is too long or cannot be encoded.')}
  }
@@ -109,3 +109,4 @@ function pdfBytes(dim,dpi,images){
 root.RMArtwork={dimensions,adjustments,makeModel,svg,pixels,tiles,pdfBytes,validURL,names,safeImage};
 if(typeof module!=='undefined')module.exports=root.RMArtwork;
 })(typeof globalThis!=='undefined'?globalThis:this);
+

@@ -35,7 +35,7 @@ async function exportArtwork(v){
   if(outside.length)warnings.push('Review elements outside the recommended safe area: '+outside.join(', ')+'.');
   $('artworkWarnings').textContent=warnings.join(' ');
   $('artUndo').disabled=!undo.length||working;$('artRedo').disabled=!redo.length||working;
-  const [w,h]=RMArtwork.pixels(dim,+dpi.value);$('artPNG').disabled=working||model.block||w*h>16000000;$('artPNG').title=w*h>16000000?'PNG exceeds mobile-safe size. Use tiled PDF or SVG.':'';
+  const [w,h]=RMArtwork.pixels(dim,+dpi.value);$('proofDimensions').textContent+=' · '+w.toLocaleString()+' × '+h.toLocaleString()+' px at '+dpi.value+' DPI';$('artPNG').disabled=working||model.block||w*h>16000000;$('artPNG').title=w*h>16000000?'PNG exceeds mobile-safe size. Use tiled PDF or SVG.':'';
   $('artPDF').disabled=working||model.block;$('artSVG').disabled=working||model.block;
   $('artPDF').textContent='Download PDF';$('artSVG').textContent='Download SVG';$('artPNG').textContent=w*h>16000000?'PNG too large at '+dpi.value+' DPI':'Download PNG';
  }
@@ -79,3 +79,4 @@ async function refreshArtworkPreview(v){
   const m=RMArtwork.makeModel(v,assets,0);host.innerHTML=RMArtwork.svg(m);host.querySelector('svg').style.setProperty('--art-preview-ratio',m.dim.w/m.dim.h);host.hidden=false;document.getElementById('design').classList.add('artwork-legacy-preview');
  }catch(e){if(host._serial===serial&&host.isConnected){host.hidden=true;document.getElementById('design').classList.remove('artwork-legacy-preview');document.getElementById('previewnote').textContent=e.message;}}
 }
+

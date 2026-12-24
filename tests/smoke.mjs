@@ -85,7 +85,7 @@ test('admin surface gates data behind verified Firebase allowlist; supports all 
   const makeNode=()=>({hidden:false,disabled:false,textContent:'',children:[],value:'',dataset:{},style:{},classList:{toggle(){},remove(){},add(){}},append(...args){this.children.push(...args)},replaceChildren(...args){this.children=args},setAttribute(){},querySelectorAll:()=>[]});
   const nodes=new Map(),get=id=>{if(!nodes.has(id))nodes.set(id,makeNode());return nodes.get(id);};
   get('dashboard').hidden=true;get('range').value='30';
-  const c=vm.createContext({document:{getElementById:get,createElement:makeNode,querySelectorAll:()=>[],querySelector:()=>makeNode()},Date,Intl,console,loadAccountAuth:()=>Promise.reject(Error('Mock network'))});
+  const c=vm.createContext({document:{getElementById:get,createElement:makeNode,querySelectorAll:()=>[],querySelector:()=>makeNode()},Date,Intl,console,URLSearchParams,location:{search:''},window:{},loadAccountAuth:()=>Promise.reject(Error('Mock network'))});
   vm.runInContext(await source('admin.js'),c);
   await new Promise(resolve=>setImmediate(resolve));
   const r=code=>vm.runInContext(code,c);
@@ -171,3 +171,4 @@ test('prelaunch pricing and private inquiry intake', async()=>{
  const rules=await readFile(new URL('../firestore.rules',import.meta.url),'utf8');
  assert.match(rules,/match \/launchInquiries\/\{uid\} \{\s*allow create: if verifiedEmail\(\) && isOwner\(uid\) && validInquiry\(request.resource.data\);\s*allow get: if isAdmin\(\);\s*allow list: if isAdmin\(\) && request.query.limit <= 250;\s*allow update, delete: if false;/);
 });
+
