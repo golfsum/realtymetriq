@@ -4,6 +4,7 @@ const products=[
 {name:'Business cards',description:'Make a lasting connection with premium cards and optional QR codes.',photo:'cardphoto',unit:250}
 ];
 const templates=[
+{id:'s9',type:'Yard sign',name:'For Sale by Owner',style:'Classic',headline:'FOR SALE BY OWNER',brand:'',details:'SCAN FOR PROPERTY DETAILS',contact:'Owner · 520-555-0100',color:'#ffffff',textcolor:'#18374a',bandcolor:'#18374a',bandtext:'#ffffff',band:true,showbrand:false,showdetails:true,logo:'',headshot:'',qrmode:'static',signStyle:'standard'},
 // Original design layouts based on common hanging-panel conventions, not existing brokerage artwork.
 {id:'s5',type:'Yard sign',name:'Brokerage & Contact',style:'Classic',headline:'DESERT RIDGE',details:'REALTY GROUP',brand:'DESERT RIDGE REALTY',contact:'Morgan Reed · 520-555-0142',color:'#ffffff',textcolor:'#18374a',bandcolor:'#18374a',bandtext:'#ffffff',band:true,showdetails:true,showbrand:false,layout:'Portrait',size:'24 × 30 in',finish:'Aluminum',mounting:'Hanging panel holes',sides:'Double-sided',qrmode:'none',signStyle:'brokerage'},
 {id:'s6',type:'Yard sign',name:'Agent Portrait',style:'Modern',headline:'Morgan Reed',brand:'DESERT RIDGE REALTY',details:'YOUR LOCAL REAL ESTATE EXPERT',contact:'Morgan Reed · 520-555-0142',color:'#f4d66b',textcolor:'#22342f',bandcolor:'#22342f',bandtext:'#ffffff',band:false,showdetails:true,layout:'Portrait',size:'24 × 30 in',finish:'Aluminum',mounting:'Hanging panel holes',sides:'Double-sided',qrmode:'none',headshot:'sample-agent',signStyle:'portrait',logo:''},
@@ -30,3 +31,4 @@ const campaignSamples=[
 {id:'sample-flyer-c',name:'Flyer C · Editorial',listing:'870 Catalina View',product:'Property flyer',variant:'Editorial Property',placement:'Office handouts',quantity:150,scans:43,unique:35,series:[1,2,3,2,4,4,5,3,5,4,5,5]},
 {id:'sample-card',name:'Agent contact cards',listing:'General marketing',product:'Business cards',variant:'Signature Professional',placement:'Networking',quantity:250,scans:47,unique:39,series:[1,3,2,4,5,3,4,5,6,4,5,5]}
 ];
+

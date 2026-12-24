@@ -17,8 +17,8 @@ test('all templates and products render; paths and brand are current', async () 
   const c=vm.createContext({});
   vm.runInContext(await source('data.js'),c);
   assert.equal(vm.runInContext('products.length',c),3);
-  assert.equal(vm.runInContext('templates.length',c),16);
-  assert.equal(vm.runInContext('new Set(templates.map(t=>t.id)).size',c),16);
+  assert.equal(vm.runInContext('templates.length',c),17);
+  assert.equal(vm.runInContext('new Set(templates.map(t=>t.id)).size',c),17);
   assert.ok(vm.runInContext('templates.every(t=>products.some(p=>p.name===t.type))',c));
 });
 
