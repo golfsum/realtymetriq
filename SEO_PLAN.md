@@ -24,3 +24,10 @@ Search Console, September 23–December 22, 2026:
 - After 14–28 days: review page index coverage and top queries; improve titles and page content where impressions are high and CTR below comparable intent.
 - Track impressions, clicks, CTR, indexed URLs, qualified inquiries separately; 10K impressions with zero clicks is not success.
 - Add more pages only when there is a distinct use case and a useful tool, original guide, or editable template. No duplicate city doorway pages or fake ratings.
+
+## December 24: service and comparison cluster
+- 43 public sitemap URLs, including a service directory, comparison directory, ten new service pages, four expanded existing services, and nine evidence-linked competitor comparisons.
+- Search intent: design studio, brand kit, listing marketing kit, upload print artwork, property landing page, digital business card, social graphics, team marketing, buyer inquiries and print preparation.
+- Decision-stage intent: compare VistaPrint, Canva, AgentFire, Uniqode, RealBird, RealMark, ReaMark, Zillow, and 4over by workflow rather than unsupported superiority or price claims.
+- Keep competitor links and availability current; do not describe early-access reporting, purchasing, hosting or fulfillment as operational without verification. Link each page to appropriate public tools, studio, or inquiry form.
+- Measure the new service and comparison clusters separately in Search Console; monitor clicks and qualified inquiries in addition to impressions. Review after 2–4 weeks.

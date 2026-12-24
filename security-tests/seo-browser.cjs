@@ -16,7 +16,24 @@ const port=38220,base='http://127.0.0.1:'+port,server=spawn(process.execPath,['d
  await page.goto(base+'/real-estate-marketing-tracker-template.html');const [csv]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download free CSV'}).click()]);assert.equal(csv.suggestedFilename(),'realtymetriq-campaign-tracker.csv');await overflow();
  await page.goto(base+'/open-house-sign-in-sheet.html');assert.equal(await page.locator('.seo-sheet tbody tr').count(),10);await overflow();
  await page.goto(base+'/#template/s9');await page.locator('#dialogtitle').waitFor();assert(await page.evaluate(()=>Array.from(document.querySelectorAll('input')).some(x=>x.value==='FOR SALE BY OWNER')));await overflow();
- const sitemap=await (await page.request.get(base+'/sitemap.xml')).text();const urls=[...sitemap.matchAll(/<loc>https:\/\/realtymetriq\.com([^<]*)<\/loc>/g)].map(m=>m[1]);assert.equal(urls.length,22);assert.equal(new Set(urls).size,urls.length);
+ const sitemap=await (await page.request.get(base+'/sitemap.xml')).text();const urls=[...sitemap.matchAll(/<loc>https:\/\/realtymetriq\.com([^<]*)<\/loc>/g)].map(m=>m[1]);assert.equal(urls.length,43);assert.equal(new Set(urls).size,urls.length);
  for(const path of urls){await page.goto(base+path);assert.equal(await page.locator('h1').count()>0,true,'Missing H1 '+path);assert(!await page.locator('meta[name=robots][content*=noindex]').count(),path);await overflow();}
- assert.deepEqual(errors,[]);console.log('PASS: both QR tools, downloads, URL validation, print calculator, cost math, CSV, checklist, FSBO deep link, all 22 mobile sitemap pages.');
+ const comparisonPaths=urls.filter(p=>p.startsWith('/realtymetriq-vs-'));
+ assert.equal(comparisonPaths.length,9);
+ for(const path of comparisonPaths){
+  await page.goto(base+path);
+  assert.equal(await page.locator('h1').count(),1,path);
+  assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://realtymetriq.com'+path);
+  assert(await page.locator('.rm-comparison tbody tr').count()>=5,path);
+  assert(await page.locator('.rm-sources a[href^="https://"]').count()>=1,path);
+  assert(await page.locator('.rm-comparison td[data-label]').count()>=10,path);
+  await overflow();
+  await page.setViewportSize({width:320,height:700});await overflow();
+  await page.setViewportSize({width:1440,height:900});await overflow();
+  await page.setViewportSize({width:390,height:844});
+ }
+ for(const path of ['/real-estate-marketing-services.html','/real-estate-marketing-platform-comparison.html']){
+  await page.goto(base+path);assert(await page.locator('.seo-card a').count()>=9,path);await overflow();
+ }
+  assert.deepEqual(errors,[]);console.log('PASS: both QR tools, downloads, URL validation, print calculator, cost math, CSV, checklist, FSBO deep link, all 43 mobile sitemap pages, 9 comparison tables at 320/390/1440 widths, and both directories.');
  }finally{await browser?.close();server.kill()}})().catch(e=>{console.error(e);process.exitCode=1});
