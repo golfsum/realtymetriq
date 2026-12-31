@@ -31,3 +31,9 @@ Search Console, September 23–December 22, 2026:
 - Decision-stage intent: compare VistaPrint, Canva, AgentFire, Uniqode, RealBird, RealMark, ReaMark, Zillow, and 4over by workflow rather than unsupported superiority or price claims.
 - Keep competitor links and availability current; do not describe early-access reporting, purchasing, hosting or fulfillment as operational without verification. Link each page to appropriate public tools, studio, or inquiry form.
 - Measure the new service and comparison clusters separately in Search Console; monitor clicks and qualified inquiries in addition to impressions. Review after 2–4 weeks.
+
+
+## December 30: digital marketing repositioning
+- Retain all 43 public sitemap URLs and existing Google verification. Lead with digital agent cards, property pages, static QR tools, tracked campaigns and buyer inquiries. Optional design assets and print calculators remain accessible; physical print fulfillment is on hold.
+- Focus search performance review on digital business cards, property QR codes and open house sign-in resources, based on the first 39 impressions. Do not interpret early impressions as product-market fit.
+- Keep public publishing, lead capture and subscription features accurately described as early access until verified.
